@@ -1,0 +1,17 @@
+package com.dihuan.dihuan_config_manage_platform_user.service;
+
+import com.baomidou.mybatisplus.extension.service.IService;
+import com.dihuan.dihuan_config_manage_platform_model.dto.user.RegisterUserDto;
+import com.dihuan.dihuan_config_manage_platform_model.entity.user.User;
+
+/**
+* @author 迪幻
+* @description 针对用户的业务操作
+* @createDate 2026-03-13 14:19:26
+*/
+public interface UserService extends IService<User> {
+
+
+
+    void registerUser(RegisterUserDto registerUserDto);
+}

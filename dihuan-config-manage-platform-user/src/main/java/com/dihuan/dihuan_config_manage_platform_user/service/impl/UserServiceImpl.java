@@ -1,0 +1,122 @@
+package com.dihuan.dihuan_config_manage_platform_user.service.impl;
+
+import cn.hutool.core.util.RandomUtil;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.dihuan.dihuan_config_manage_platform_common.exception.DihuanException;
+import com.dihuan.dihuan_config_manage_platform_common.result.ResultCodeEnum;
+import com.dihuan.dihuan_config_manage_platform_common.utils.encryption.EncryptionUtil;
+import com.dihuan.dihuan_config_manage_platform_model.dto.user.RegisterUserDto;
+import com.dihuan.dihuan_config_manage_platform_model.enums.user.UserAccountStatusEnum;
+import com.dihuan.dihuan_config_manage_platform_user.service.UserService;
+import com.dihuan.dihuan_config_manage_platform_user.mapper.UserMapper;
+import com.dihuan.dihuan_config_manage_platform_model.entity.user.User;
+import org.springframework.stereotype.Service;
+
+/**
+* @author hz25129861
+* @description 针对表【user】的数据库操作Service实现
+* @createDate 2026-03-13 14:19:26
+*/
+@Service
+public class UserServiceImpl extends ServiceImpl<UserMapper, User>
+    implements UserService{
+
+    Logger logger = LoggerFactory.getLogger(UserServiceImpl.class);
+
+    /**
+     * 用户注册
+     * @param registerUserDto
+     */
+    @Override
+    public void registerUser(RegisterUserDto registerUserDto) {
+        //默认名称 （幻仔+4位随机数）
+        String defaultNickname = "幻仔"+ RandomUtil.randomNumbers(4);
+        String defaultAvatar = "https://www.dihuan.com/images/avatar.jpg";
+
+        // 校验参数
+        validateUserRegisterDto(registerUserDto);
+
+        // 密码加密
+        String encryptedPassword = EncryptionUtil.encrypt(registerUserDto.getPassword());
+
+        User user = User.builder()
+                .username(registerUserDto.getUsername())
+                .password(encryptedPassword)
+                .email(registerUserDto.getEmail())
+                .phone(registerUserDto.getPhone())
+                .status(UserAccountStatusEnum.NORMAL)
+                .nickname(defaultNickname)
+                .avatarUrl(defaultAvatar)
+                .build();
+        this.save(user);
+        logger.info("【用户注册】,用户注册成功,用户信息:{}", user);
+
+    }
+
+    void validateUserRegisterDto(RegisterUserDto registerUserDto){
+        // 非空判断
+        if(registerUserDto.getUsername() == null){
+            throw new DihuanException(ResultCodeEnum.FAIL, "用户名不能为空");
+        }
+        if(registerUserDto.getPassword() == null){
+            throw new DihuanException(ResultCodeEnum.FAIL, "密码不能为空");
+        }
+        if(registerUserDto.getEmail() == null && registerUserDto.getPhone() == null){
+            throw new DihuanException(ResultCodeEnum.FAIL, "手机号和邮箱二选一必填");
+        }
+
+        // 非重复判断 逐一判断
+        // 判断用户名是否重复
+        QueryWrapper<User> sameUsernameQueryWrapper = new QueryWrapper<User>().eq("username", registerUserDto.getUsername());
+        boolean existSameUsernameUser = this.getOne(sameUsernameQueryWrapper)!=null;
+        if(existSameUsernameUser){
+            throw new DihuanException(ResultCodeEnum.FAIL, "用户名已存在");
+        }
+
+        // 判断邮箱是否重复
+        if(registerUserDto.getEmail() != null){
+            QueryWrapper<User> sameEmailQueryWrapper = new QueryWrapper<User>().eq("email", registerUserDto.getEmail());
+            boolean existSameEmailUser = this.getOne(sameEmailQueryWrapper)!=null;
+            if(existSameEmailUser){
+                throw new DihuanException(ResultCodeEnum.FAIL, "邮箱已存在");
+            }
+        }
+
+        // 判断手机号是否重复
+        if(registerUserDto.getPhone() != null){
+            QueryWrapper<User> samePhoneQueryWrapper = new QueryWrapper<User>().eq("phone", registerUserDto.getPhone());
+            boolean existSamePhoneUser = this.getOne(samePhoneQueryWrapper)!=null;
+            if(existSamePhoneUser){
+                throw new DihuanException(ResultCodeEnum.FAIL, "手机号已存在");
+            }
+        }
+
+        // 判断用户名是否符合规则 (长度为6-20位，只能包含字母、数字和下划线)
+        if(!registerUserDto.getUsername().matches("^[a-zA-Z0-9_]{6,20}$")){
+            throw new DihuanException(ResultCodeEnum.FAIL, "用户名不符合规则，长度为6-20位，只能包含字母、数字和下划线");
+        }
+
+        // 密码 6-20位，只能包含字母、数字和特殊字符
+        if(!registerUserDto.getPassword().matches("^[a-zA-Z0-9_]{6,20}$")){
+            throw new DihuanException(ResultCodeEnum.FAIL, "密码不符合规则，6-20位，只能包含字母、数字和特殊字符");
+        }
+
+        // 邮箱 符合规则 (标准邮箱格式：包含@符号和域名)
+        if(registerUserDto.getEmail() != null && !registerUserDto.getEmail().matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$")){
+            throw new DihuanException(ResultCodeEnum.FAIL, "邮箱不符合规则");
+        }
+
+        // 手机号 符合规则 (中国手机号：11位数字，以1开头，第二位为3-9)
+        if(registerUserDto.getPhone() != null && !registerUserDto.getPhone().matches("^1[3-9]\\d{9}$")){
+            throw new DihuanException(ResultCodeEnum.FAIL, "手机号不符合规则，请输入11位有效的中国手机号");
+        }
+
+    }
+}
+
+
+
+

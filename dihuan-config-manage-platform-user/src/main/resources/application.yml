@@ -1,0 +1,12 @@
+spring:
+  application:
+    name: dihuan-config-manage-platform-user
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://127.0.0.1:3306/dihuan_config_manage_platform
+    username: root
+    password: root
+
+# 迪幻平台配置
+dihuan:
+  encryptKey: dihuan2024config
