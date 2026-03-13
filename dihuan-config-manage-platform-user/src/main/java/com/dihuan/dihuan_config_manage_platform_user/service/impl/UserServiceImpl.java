@@ -1,6 +1,9 @@
 package com.dihuan.dihuan_config_manage_platform_user.service.impl;
 
+import cn.dev33.satoken.stp.StpUtil;
+import cn.dev33.satoken.util.SaResult;
 import cn.hutool.core.util.RandomUtil;
+import cn.hutool.core.util.StrUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
@@ -8,6 +11,7 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.dihuan.dihuan_config_manage_platform_common.exception.DihuanException;
 import com.dihuan.dihuan_config_manage_platform_common.result.ResultCodeEnum;
 import com.dihuan.dihuan_config_manage_platform_common.utils.encryption.EncryptionUtil;
+import com.dihuan.dihuan_config_manage_platform_model.dto.user.LoginUserDto;
 import com.dihuan.dihuan_config_manage_platform_model.dto.user.RegisterUserDto;
 import com.dihuan.dihuan_config_manage_platform_model.enums.user.UserAccountStatusEnum;
 import com.dihuan.dihuan_config_manage_platform_user.service.UserService;
@@ -53,7 +57,53 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
                 .build();
         this.save(user);
         logger.info("【用户注册】,用户注册成功,用户信息:{}", user);
+    }
 
+    /**
+     * 用户登录：校验账号密码 → 检查账号状态 → sa-token 执行登录 → 返回 token 信息
+     */
+    @Override
+    public SaResult login(LoginUserDto loginUserDto) {
+        if (loginUserDto.getUsername() == null || loginUserDto.getUsername().isBlank()) {
+            throw new DihuanException(ResultCodeEnum.FAIL, "用户名不能为空");
+        }
+        if (loginUserDto.getPassword() == null || loginUserDto.getPassword().isBlank()) {
+            throw new DihuanException(ResultCodeEnum.FAIL, "密码不能为空");
+        }
+
+        // 查询用户
+        User user = this.getOne(new QueryWrapper<User>().eq("username", loginUserDto.getUsername()));
+        if (user == null) {
+            throw new DihuanException(ResultCodeEnum.FAIL, "用户名或密码错误");
+        }
+
+        // 校验密码（与注册时相同的 AES 加密后比对）
+        String encryptedPassword = EncryptionUtil.encrypt(loginUserDto.getPassword());
+        if (!encryptedPassword.equals(user.getPassword())) {
+            throw new DihuanException(ResultCodeEnum.FAIL, "用户名或密码错误");
+        }
+
+        // 检查账号状态
+        if (UserAccountStatusEnum.BANNED.equals(user.getStatus())) {
+            throw new DihuanException(ResultCodeEnum.FAIL, "账号已被封禁，请联系管理员");
+        }
+        if (UserAccountStatusEnum.FROZEN.equals(user.getStatus())) {
+            throw new DihuanException(ResultCodeEnum.FAIL, "账号已被冻结，请联系管理员");
+        }
+
+        // sa-token 执行登录，登录 ID 使用用户主键
+        StpUtil.login(user.getId());
+        logger.info("【用户登录】登录成功，userId={}", user.getId());
+
+        return SaResult.data(StpUtil.getTokenInfo());
+    }
+
+    /**
+     * 当前用户登出
+     */
+    @Override
+    public void logout() {
+        StpUtil.logout();
     }
 
     void validateUserRegisterDto(RegisterUserDto registerUserDto){
@@ -105,12 +155,12 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         }
 
         // 邮箱 符合规则 (标准邮箱格式：包含@符号和域名)
-        if(registerUserDto.getEmail() != null && !registerUserDto.getEmail().matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$")){
+        if(StrUtil.isNotBlank(registerUserDto.getEmail()) && !registerUserDto.getEmail().matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$")){
             throw new DihuanException(ResultCodeEnum.FAIL, "邮箱不符合规则");
         }
 
         // 手机号 符合规则 (中国手机号：11位数字，以1开头，第二位为3-9)
-        if(registerUserDto.getPhone() != null && !registerUserDto.getPhone().matches("^1[3-9]\\d{9}$")){
+        if(StrUtil.isNotBlank(registerUserDto.getPhone()) && !registerUserDto.getPhone().matches("^1[3-9]\\d{9}$")){
             throw new DihuanException(ResultCodeEnum.FAIL, "手机号不符合规则，请输入11位有效的中国手机号");
         }
 

@@ -1,3 +1,7 @@
+CREATE DATABASE IF NOT EXISTS `dihuan_config_manage_platform` ;
+
+USE `dihuan_config_manage_platform`;
+
 -- user ddl
 CREATE TABLE `user` (
                         `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT '用户ID(雪花ID)',

@@ -1,6 +1,8 @@
 package com.dihuan.dihuan_config_manage_platform_user.service;
 
+import cn.dev33.satoken.util.SaResult;
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.dihuan.dihuan_config_manage_platform_model.dto.user.LoginUserDto;
 import com.dihuan.dihuan_config_manage_platform_model.dto.user.RegisterUserDto;
 import com.dihuan.dihuan_config_manage_platform_model.entity.user.User;
 
@@ -11,7 +13,15 @@ import com.dihuan.dihuan_config_manage_platform_model.entity.user.User;
 */
 public interface UserService extends IService<User> {
 
-
-
     void registerUser(RegisterUserDto registerUserDto);
+
+    /**
+     * 用户登录，返回 token 信息
+     */
+    SaResult login(LoginUserDto loginUserDto);
+
+    /**
+     * 当前用户登出
+     */
+    void logout();
 }
