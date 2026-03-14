@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import com.dihuan.dihuan_config_manage_platform_model.dto.user.LoginUserDto;
 import com.dihuan.dihuan_config_manage_platform_model.dto.user.RegisterUserDto;
 import com.dihuan.dihuan_config_manage_platform_model.entity.user.User;
+import com.dihuan.dihuan_config_manage_platform_model.vo.user.UserInfoVo;
 
 /**
 * @author 迪幻
@@ -24,4 +25,6 @@ public interface UserService extends IService<User> {
      * 当前用户登出
      */
     void logout();
+
+    UserInfoVo getUserInfo();
 }

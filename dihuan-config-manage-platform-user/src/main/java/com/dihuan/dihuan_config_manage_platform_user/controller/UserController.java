@@ -7,6 +7,7 @@ import com.dihuan.dihuan_config_manage_platform_common.result.Result;
 import com.dihuan.dihuan_config_manage_platform_model.dto.user.LoginUserDto;
 import com.dihuan.dihuan_config_manage_platform_model.dto.user.RegisterUserDto;
 import com.dihuan.dihuan_config_manage_platform_model.entity.user.User;
+import com.dihuan.dihuan_config_manage_platform_model.vo.user.UserInfoVo;
 import com.dihuan.dihuan_config_manage_platform_user.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -60,6 +61,17 @@ public class UserController {
         logger.info("【用户登出】,用户:{}登出", StpUtil.getLoginId());
         userService.logout();
         return Result.success("登出成功");
+    }
+
+    /**
+     * 获取当前登录用户信息
+     */
+    @GetMapping("/info")
+    @Operation(summary = "获取当前登录用户信息", description = "获取当前登录用户信息")
+    public Result<UserInfoVo> getUserInfo() {
+        logger.info("【获取当前登录用户信息】,用户:{}", StpUtil.getLoginId());
+        return Result.success(userService.getUserInfo());
+
     }
 }
 

@@ -4,6 +4,7 @@ import cn.dev33.satoken.stp.StpUtil;
 import cn.dev33.satoken.util.SaResult;
 import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.StrUtil;
+import com.dihuan.dihuan_config_manage_platform_model.vo.user.UserInfoVo;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
@@ -81,8 +82,22 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         StpUtil.logout();
     }
 
-
-
+    @Override
+    public UserInfoVo getUserInfo() {
+        Long loginId = (Long) StpUtil.getLoginId();
+        User queriedUser = this.getById(loginId);
+        logger.info("【获取当前登录用户信息】,用户:{}", loginId);
+        UserInfoVo queryResult = UserInfoVo.builder()
+                .id(queriedUser.getId())
+                .username(queriedUser.getUsername())
+                .nickname(queriedUser.getNickname())
+                .email(queriedUser.getEmail())
+                .phone(queriedUser.getPhone())
+                .avatarUrl(queriedUser.getAvatarUrl())
+                .build();
+        logger.info("【获取当前登录用户信息】,用户信息:{}", queryResult);
+        return queryResult;
+    }
 
 
     /**
