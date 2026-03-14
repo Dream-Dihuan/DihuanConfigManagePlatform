@@ -29,3 +29,20 @@ springdoc:
 # 迪幻平台配置
 dihuan:
   encryptKey: dihuan2024config
+
+# Sa-Token 配置（与网关保持一致）
+sa-token:
+  # Token 名称（请求头/Cookie 中的 key）
+  token-name: dihuan_config_manage_platform_token
+  # Token 有效期（单位：秒，-1 表示永不过期）
+  timeout: 86400
+  # Token 临时有效期（指定时间内无操作则过期，单位：秒，-1 不限制）
+  active-timeout: -1
+  # 是否允许同一账号多地同时登录
+  is-concurrent: false
+  # 在多人登录同一账号时，是否共用一个 Token
+  is-share: false
+  # Token 风格（uuid / simple-uuid / random-32 / random-64 / random-128 / tik）
+  token-style: uuid
+  # 是否输出操作日志
+  is-log: false
