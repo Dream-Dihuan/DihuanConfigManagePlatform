@@ -84,7 +84,15 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
 
     @Override
     public UserInfoVo getUserInfo() {
-        Long loginId = (Long) StpUtil.getLoginId();
+        // StpUtil.getLoginId() 返回的是 Object 类型，可能是 String 或 Long，需要转换
+        Object loginIdObj = StpUtil.getLoginId();
+        Long loginId;
+        if (loginIdObj instanceof Long) {
+            loginId = (Long) loginIdObj;
+        } else {
+            // 如果是 String 类型（如 "2032511548395864065"），转换为 Long
+            loginId = Long.parseLong(loginIdObj.toString());
+        }
         User queriedUser = this.getById(loginId);
         logger.info("【获取当前登录用户信息】,用户:{}", loginId);
         UserInfoVo queryResult = UserInfoVo.builder()
