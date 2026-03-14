@@ -19,6 +19,9 @@ public class RegisterUserDto {
     @Schema(description = "邮箱")
     private String email;
 
-    @Schema(description = "手机号")
-    private String phone;
+    @Schema(description = "验证码Key")
+    private String captchaKey;
+
+    @Schema(description = "验证码Code")
+    private String captchaCode;
 }

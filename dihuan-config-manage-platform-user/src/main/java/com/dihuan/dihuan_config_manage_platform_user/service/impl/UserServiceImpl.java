@@ -11,6 +11,8 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.dihuan.dihuan_config_manage_platform_common.exception.DihuanException;
 import com.dihuan.dihuan_config_manage_platform_common.result.ResultCodeEnum;
+import com.dihuan.dihuan_config_manage_platform_common.utils.email.EmailConstantEnum;
+import com.dihuan.dihuan_config_manage_platform_common.utils.email.EmailVerificationUtils;
 import com.dihuan.dihuan_config_manage_platform_common.utils.encryption.EncryptionUtil;
 import com.dihuan.dihuan_config_manage_platform_model.dto.user.LoginUserDto;
 import com.dihuan.dihuan_config_manage_platform_model.dto.user.RegisterUserDto;
@@ -18,6 +20,8 @@ import com.dihuan.dihuan_config_manage_platform_model.enums.user.UserAccountStat
 import com.dihuan.dihuan_config_manage_platform_user.service.UserService;
 import com.dihuan.dihuan_config_manage_platform_user.mapper.UserMapper;
 import com.dihuan.dihuan_config_manage_platform_model.entity.user.User;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
 /**
@@ -30,6 +34,10 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
     implements UserService{
 
     Logger logger = LoggerFactory.getLogger(UserServiceImpl.class);
+
+
+    @Autowired
+    private StringRedisTemplate stringRedisTemplate;
 
     /**
      * 用户注册
@@ -51,7 +59,6 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
                 .username(registerUserDto.getUsername())
                 .password(encryptedPassword)
                 .email(StrUtil.isNotBlank(registerUserDto.getEmail())?registerUserDto.getEmail():null)
-                .phone(StrUtil.isNotBlank(registerUserDto.getPhone())?registerUserDto.getPhone():null)
                 .status(UserAccountStatusEnum.NORMAL)
                 .nickname(defaultNickname)
                 .avatarUrl(defaultAvatar)
@@ -153,8 +160,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         if(registerUserDto.getPassword() == null){
             throw new DihuanException(ResultCodeEnum.FAIL, "密码不能为空");
         }
-        if(registerUserDto.getEmail() == null && registerUserDto.getPhone() == null){
-            throw new DihuanException(ResultCodeEnum.FAIL, "手机号和邮箱二选一必填");
+        if(registerUserDto.getEmail() == null){
+            throw new DihuanException(ResultCodeEnum.FAIL, "邮箱不能为空");
         }
 
         // 非重复判断 逐一判断
@@ -174,15 +181,6 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
             }
         }
 
-        // 判断手机号是否重复
-        if(registerUserDto.getPhone() != null){
-            QueryWrapper<User> samePhoneQueryWrapper = new QueryWrapper<User>().eq("phone", registerUserDto.getPhone());
-            boolean existSamePhoneUser = this.getOne(samePhoneQueryWrapper)!=null;
-            if(existSamePhoneUser){
-                throw new DihuanException(ResultCodeEnum.FAIL, "手机号已存在");
-            }
-        }
-
         // 判断用户名是否符合规则 (长度为6-20位，只能包含字母、数字和下划线)
         if(!registerUserDto.getUsername().matches("^[a-zA-Z0-9_]{6,20}$")){
             throw new DihuanException(ResultCodeEnum.FAIL, "用户名不符合规则，长度为6-20位，只能包含字母、数字和下划线");
@@ -198,11 +196,13 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
             throw new DihuanException(ResultCodeEnum.FAIL, "邮箱不符合规则");
         }
 
-        // 手机号 符合规则 (中国手机号：11位数字，以1开头，第二位为3-9)
-        if(StrUtil.isNotBlank(registerUserDto.getPhone()) && !registerUserDto.getPhone().matches("^1[3-9]\\d{9}$")){
-            throw new DihuanException(ResultCodeEnum.FAIL, "手机号不符合规则，请输入11位有效的中国手机号");
-        }
-
+        // 校验邮件验证码（Redis key: email:verify:register:{email}，Hash: uuid, code）
+        EmailVerificationUtils.verify(
+                EmailConstantEnum.REGISTER_ACCOUNT,
+                registerUserDto.getEmail(),
+                registerUserDto.getCaptchaKey(),
+                registerUserDto.getCaptchaCode(),
+                stringRedisTemplate);
     }
 }
 

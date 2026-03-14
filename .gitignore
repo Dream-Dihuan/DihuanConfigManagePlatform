@@ -40,3 +40,6 @@ build/
 
 /openspec/
 /.cursor/
+
+# 本地配置（含邮箱等敏感信息，勿提交）
+**/application-local.yml
