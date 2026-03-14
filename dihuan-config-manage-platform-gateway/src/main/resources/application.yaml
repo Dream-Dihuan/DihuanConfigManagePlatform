@@ -60,9 +60,9 @@ sa-token:
   # Token 临时有效期（指定时间内无操作则过期，单位：秒，-1 不限制）
   active-timeout: -1
   # 是否允许同一账号多地同时登录
-  is-concurrent: true
+  is-concurrent: false
   # 在多人登录同一账号时，是否共用一个 Token
-  is-share: true
+  is-share: false
   # Token 风格（uuid / simple-uuid / random-32 / random-64 / random-128 / tik）
   token-style: uuid
   # 是否输出操作日志
