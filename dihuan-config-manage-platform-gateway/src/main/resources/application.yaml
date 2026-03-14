@@ -29,6 +29,18 @@ spring:
           predicates:
             - Path=/api/user/**
 
+    # Sentinel 限流（可选：需先启动 Sentinel 控制台，未启动则仅使用代码中的默认规则）
+    sentinel:
+      enabled: true
+      # 网关场景下关闭 URL 维度，仅使用 route/API 分组维度
+      filter:
+        enabled: false
+      transport:
+        dashboard: 127.0.0.1:8858  # Sentinel 控制台地址，不用控制台可注释
+        port: 8719
+      gateway:
+        enabled: true
+
 # SpringDoc 配置（触发 knife4j-gateway 注册文档处理器）
 springdoc:
   default-flat-param-object: true
