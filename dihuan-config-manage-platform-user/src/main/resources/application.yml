@@ -17,6 +17,11 @@ spring:
     nacos:
       discovery:
         server-addr: 127.0.0.1:8848
+    # Sentinel（与网关共用控制台，可在控制台对用户服务配置限流/熔断）
+    sentinel:
+      transport:
+        dashboard: 127.0.0.1:8858
+        port: 8720
 
 # SpringDoc OpenAPI 配置
 # api-docs.path 使用网关路由完整前缀，使 gateway 路由无需 RewritePath
