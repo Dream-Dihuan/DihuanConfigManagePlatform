@@ -13,6 +13,7 @@
     <module>dihuan-config-manage-platform-common</module>
     <module>dihuan-config-manage-platform-model</module>
     <module>dihuan-config-manage-platform-user</module>
+    <module>dihuan-config-manage-platform-gateway</module>
   </modules>
 
   <properties>
@@ -21,6 +22,7 @@
     <spring-cloud-alibaba.version>2023.0.1.0</spring-cloud-alibaba.version>
     <spring-cloud.version>2023.0.1</spring-cloud.version>
     <spring-boot.version>3.2.4</spring-boot.version>
+    <sa-token.version>1.39.0</sa-token.version>
     <knife4j-openapi3-jakarta-spring-boot-starter.version>4.3.0</knife4j-openapi3-jakarta-spring-boot-starter.version>
     <mybatis-plus.version>3.5.7</mybatis-plus.version>
     <mybatis-spring.version>3.0.3</mybatis-spring.version>
@@ -83,10 +85,17 @@
         <scope>import</scope>
       </dependency>
 
-      <!-- api 文档-->
+      <!-- api 文档（业务服务用） -->
       <dependency>
         <groupId>com.github.xiaoymin</groupId>
         <artifactId>knife4j-openapi3-jakarta-spring-boot-starter</artifactId>
+        <version>${knife4j-openapi3-jakarta-spring-boot-starter.version}</version>
+      </dependency>
+
+      <!-- api 文档聚合（网关用） -->
+      <dependency>
+        <groupId>com.github.xiaoymin</groupId>
+        <artifactId>knife4j-gateway-spring-boot-starter</artifactId>
         <version>${knife4j-openapi3-jakarta-spring-boot-starter.version}</version>
       </dependency>
 
@@ -132,6 +141,27 @@
         <groupId>cn.hutool</groupId>
         <artifactId>hutool-all</artifactId>
         <version>${hutool-all.version}</version>
+      </dependency>
+
+      <!-- sa-token (Spring Boot 3.x Servlet 栈) -->
+      <dependency>
+        <groupId>cn.dev33</groupId>
+        <artifactId>sa-token-spring-boot3-starter</artifactId>
+        <version>${sa-token.version}</version>
+      </dependency>
+
+      <!-- sa-token (Spring Boot 3.x WebFlux/Reactor 栈，用于 Gateway) -->
+      <dependency>
+        <groupId>cn.dev33</groupId>
+        <artifactId>sa-token-reactor-spring-boot3-starter</artifactId>
+        <version>${sa-token.version}</version>
+      </dependency>
+
+      <!-- sa-token Redis 持久化（jackson 序列化） -->
+      <dependency>
+        <groupId>cn.dev33</groupId>
+        <artifactId>sa-token-redis-jackson</artifactId>
+        <version>${sa-token.version}</version>
       </dependency>
     </dependencies>
   </dependencyManagement>

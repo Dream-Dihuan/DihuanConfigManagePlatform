@@ -1,7 +1,6 @@
 package com.dihuan.dihuan_config_manage_platform_user.controller;
 
 
-import cn.dev33.satoken.annotation.SaCheckLogin;
 import cn.dev33.satoken.stp.StpUtil;
 import cn.dev33.satoken.util.SaResult;
 import com.dihuan.dihuan_config_manage_platform_common.result.Result;
@@ -56,19 +55,11 @@ public class UserController {
      * 用户登出
      */
     @PostMapping("/logout")
-    @SaCheckLogin
     @Operation(summary = "用户登出", description = "退出当前登录状态，token 立即失效")
     public Result logout() {
-        try {
-            StpUtil.checkLogin();
-            logger.info("【用户登出】,用户:{}登出", StpUtil.getLoginId());
-        } catch (Exception e) {
-            logger.error("【用户登出】,登出失败,异常信息:{}", e.getMessage());
-            return Result.fail(e.getMessage());
-        }
+        logger.info("【用户登出】,用户:{}登出", StpUtil.getLoginId());
         userService.logout();
         return Result.success("登出成功");
     }
-
 }
 

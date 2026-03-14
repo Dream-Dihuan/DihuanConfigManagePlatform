@@ -64,6 +64,31 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
      */
     @Override
     public SaResult login(LoginUserDto loginUserDto) {
+        User user = validateUserLoginDtoAndGetUser(loginUserDto);
+
+        // sa-token 执行登录，登录 ID 使用用户主键
+        StpUtil.login(user.getId());
+        logger.info("【用户登录】登录成功，userId={}", user.getId());
+
+        return SaResult.data(StpUtil.getTokenInfo());
+    }
+
+    /**
+     * 当前用户登出
+     */
+    @Override
+    public void logout() {
+        StpUtil.logout();
+    }
+
+
+
+
+
+    /**
+     * 登录参数校验
+     */
+    User validateUserLoginDtoAndGetUser(LoginUserDto loginUserDto){
         if (loginUserDto.getUsername() == null || loginUserDto.getUsername().isBlank()) {
             throw new DihuanException(ResultCodeEnum.FAIL, "用户名不能为空");
         }
@@ -90,22 +115,13 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         if (UserAccountStatusEnum.FROZEN.equals(user.getStatus())) {
             throw new DihuanException(ResultCodeEnum.FAIL, "账号已被冻结，请联系管理员");
         }
-
-        // sa-token 执行登录，登录 ID 使用用户主键
-        StpUtil.login(user.getId());
-        logger.info("【用户登录】登录成功，userId={}", user.getId());
-
-        return SaResult.data(StpUtil.getTokenInfo());
+        return user;
     }
 
     /**
-     * 当前用户登出
+     * 用户注册参数校验
+     * @param registerUserDto
      */
-    @Override
-    public void logout() {
-        StpUtil.logout();
-    }
-
     void validateUserRegisterDto(RegisterUserDto registerUserDto){
         // 非空判断
         if(registerUserDto.getUsername() == null){

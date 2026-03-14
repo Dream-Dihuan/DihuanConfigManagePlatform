@@ -6,6 +6,25 @@ spring:
     url: jdbc:mysql://127.0.0.1:3306/dihuan_config_manage_platform
     username: root
     password: root
+  # Redis 配置（与网关共享 Sa-Token 存储，保持与网关一致）
+  data:
+    redis:
+      host: 127.0.0.1
+      port: 6379
+      # password: yourpassword
+  # Nacos 注册中心
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 127.0.0.1:8848
+
+# SpringDoc OpenAPI 配置
+# api-docs.path 使用网关路由完整前缀，使 gateway 路由无需 RewritePath
+springdoc:
+  api-docs:
+    path: /api/user/v3/api-docs
+  swagger-ui:
+    enabled: false
 
 # 迪幻平台配置
 dihuan:
