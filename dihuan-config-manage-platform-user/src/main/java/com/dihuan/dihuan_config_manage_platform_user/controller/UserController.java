@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.*;
  */
 @RestController
 @RequestMapping("/api/user")
-@Tag(name = "用户管理", description = "用户相关的CRUD操作")
+@Tag(name = "用户管理", description = "用户相关接口")
 public class UserController {
 
     private static final Logger logger = LoggerFactory.getLogger(UserController.class);

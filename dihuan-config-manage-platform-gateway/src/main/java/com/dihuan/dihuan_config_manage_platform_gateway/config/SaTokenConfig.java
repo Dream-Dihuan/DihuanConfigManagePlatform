@@ -43,7 +43,8 @@ public class SaTokenConfig {
                     SaRouter.match("/**")
                             .notMatch(
                                     "/api/user/login",
-                                    "/api/user/register"
+                                    "/api/user/register",
+                                    "/api/user/email/registerCode"
                             )
                             .check(r -> StpUtil.checkLogin());
                 })

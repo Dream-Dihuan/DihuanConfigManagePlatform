@@ -28,7 +28,13 @@ public enum UserAccountStatusEnum implements BaseEnum {
     /**
      * 冻结
      */
-    FROZEN(2, "冻结");
+    FROZEN(2, "冻结"),
+
+    /**
+     * 待激活
+     */
+    PENDING_ACTIVATION(3, "待激活")
+    ;
     
     /**
      * 状态码

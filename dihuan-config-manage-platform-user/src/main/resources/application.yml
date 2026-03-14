@@ -1,4 +1,6 @@
 spring:
+  profiles:
+    include: local   # 自动加载 application-local.yml（已 gitignore，需本地自建）
   application:
     name: dihuan-config-manage-platform-user
   datasource:
@@ -12,6 +14,10 @@ spring:
       host: 127.0.0.1
       port: 6379
       # password: yourpassword
+  # 邮件配置不在此文件，见 application-local.yml（本地创建，不提交 Git）
+  # FreeMarker 模板（默认 classpath:/templates，可不配）
+  freemarker:
+    template-loader-path: classpath:/templates
   # Nacos 注册中心
   cloud:
     nacos:
@@ -46,3 +52,4 @@ sa-token:
   token-style: uuid
   # 是否输出操作日志
   is-log: false
+
