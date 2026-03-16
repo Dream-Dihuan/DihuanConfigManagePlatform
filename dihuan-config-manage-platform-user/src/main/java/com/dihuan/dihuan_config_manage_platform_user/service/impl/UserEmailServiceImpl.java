@@ -111,7 +111,7 @@ public class UserEmailServiceImpl implements UserEmailService {
             helper.addInline("dihuanImage", new ByteArrayResource(imgResource.getContentAsByteArray()), "image/png");
             mailSender.send(message);
         } catch (Exception e) {
-            throw new RuntimeException("发送注册验证码邮件失败", e);
+            throw new DihuanException(ResultCodeEnum.EMAIL_SEND_REGISTER_CODE_FAILED);
         }
     }
 
@@ -134,7 +134,7 @@ public class UserEmailServiceImpl implements UserEmailService {
             helper.addInline("dihuanImage", new ByteArrayResource(imgResource.getContentAsByteArray()), "image/png");
             mailSender.send(message);
         } catch (Exception e) {
-            throw new RuntimeException("发送重置密码验证码邮件失败", e);
+            throw new DihuanException(ResultCodeEnum.EMAIL_SEND_RESET_PASSWORD_CODE_FAILED);
         }
     }
 
