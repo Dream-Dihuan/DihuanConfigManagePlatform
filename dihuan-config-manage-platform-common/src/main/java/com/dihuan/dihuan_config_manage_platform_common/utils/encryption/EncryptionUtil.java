@@ -1,6 +1,8 @@
 package com.dihuan.dihuan_config_manage_platform_common.utils.encryption;
 
 import com.dihuan.dihuan_config_manage_platform_common.config.DihuanProperties;
+import com.dihuan.dihuan_config_manage_platform_common.exception.DihuanException;
+import com.dihuan.dihuan_config_manage_platform_common.result.ResultCodeEnum;
 import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -29,7 +31,7 @@ public class EncryptionUtil {
     public void init() {
         encryptKey = dihuanProperties.getEncryptKey();
         if (encryptKey == null || encryptKey.trim().isEmpty()) {
-            throw new IllegalStateException("配置项 dihuan.encryptKey 不能为空，请在 application.yml 中配置");
+            throw new DihuanException(ResultCodeEnum.ENCRYPT_KEY_NOT_CONFIGURED);
         }
     }
 
@@ -41,12 +43,12 @@ public class EncryptionUtil {
      */
     public static String encrypt(String data) {
         if (encryptKey == null) {
-            throw new IllegalStateException("加密密钥未初始化，请确保已配置 dihuan.encryptKey");
+            throw new DihuanException(ResultCodeEnum.ENCRYPT_KEY_NOT_INITIALIZED);
         }
         try {
             return AESUtil.encryptWithStringKey(data, encryptKey);
         } catch (Exception e) {
-            throw new RuntimeException("加密失败", e);
+            throw new DihuanException(ResultCodeEnum.ENCRYPT_FAILED);
         }
     }
 
@@ -58,12 +60,12 @@ public class EncryptionUtil {
      */
     public static String decrypt(String encryptedData) {
         if (encryptKey == null) {
-            throw new IllegalStateException("加密密钥未初始化，请确保已配置 dihuan.encryptKey");
+            throw new DihuanException(ResultCodeEnum.ENCRYPT_KEY_NOT_INITIALIZED);
         }
         try {
             return AESUtil.decryptWithStringKey(encryptedData, encryptKey);
         } catch (Exception e) {
-            throw new RuntimeException("解密失败", e);
+            throw new DihuanException(ResultCodeEnum.DECRYPT_FAILED);
         }
     }
 
@@ -78,7 +80,7 @@ public class EncryptionUtil {
         try {
             return AESUtil.encryptWithStringKey(data, key);
         } catch (Exception e) {
-            throw new RuntimeException("加密失败", e);
+            throw new DihuanException(ResultCodeEnum.ENCRYPT_FAILED);
         }
     }
 
@@ -93,7 +95,7 @@ public class EncryptionUtil {
         try {
             return AESUtil.decryptWithStringKey(encryptedData, key);
         } catch (Exception e) {
-            throw new RuntimeException("解密失败", e);
+            throw new DihuanException(ResultCodeEnum.DECRYPT_FAILED);
         }
     }
 
@@ -107,7 +109,7 @@ public class EncryptionUtil {
         try {
             return DigestUtil.md5(data);
         } catch (Exception e) {
-            throw new RuntimeException("MD5摘要失败", e);
+            throw new DihuanException(ResultCodeEnum.MD5_DIGEST_FAILED);
         }
     }
 
@@ -121,7 +123,7 @@ public class EncryptionUtil {
         try {
             return DigestUtil.sha256(data);
         } catch (Exception e) {
-            throw new RuntimeException("SHA-256摘要失败", e);
+            throw new DihuanException(ResultCodeEnum.SHA256_DIGEST_FAILED);
         }
     }
 

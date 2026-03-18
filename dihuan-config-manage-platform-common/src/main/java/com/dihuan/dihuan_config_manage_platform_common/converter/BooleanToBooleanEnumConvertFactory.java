@@ -1,6 +1,8 @@
 package com.dihuan.dihuan_config_manage_platform_common.converter;
 
 
+import com.dihuan.dihuan_config_manage_platform_common.exception.DihuanException;
+import com.dihuan.dihuan_config_manage_platform_common.result.ResultCodeEnum;
 import com.dihuan.dihuan_config_manage_platform_model.enums.BooleanEnum;
 import org.springframework.core.convert.converter.Converter;
 import org.springframework.core.convert.converter.ConverterFactory;
@@ -18,7 +20,7 @@ public class BooleanToBooleanEnumConvertFactory implements ConverterFactory<Stri
                           return enumConstant;
                       }
                   }
-                  throw new IllegalArgumentException("非法的枚举值："+source);
+                  throw new DihuanException(ResultCodeEnum.ILLEGAL_ENUM_VALUE);
             }
         };
     }

@@ -120,30 +120,30 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
      */
     User validateUserLoginDtoAndGetUser(LoginUserDto loginUserDto){
         if (loginUserDto.getUsername() == null || loginUserDto.getUsername().isBlank()) {
-            throw new DihuanException(ResultCodeEnum.FAIL, "用户名不能为空");
+            throw new DihuanException(ResultCodeEnum.USERNAME_EMPTY);
         }
         if (loginUserDto.getPassword() == null || loginUserDto.getPassword().isBlank()) {
-            throw new DihuanException(ResultCodeEnum.FAIL, "密码不能为空");
+            throw new DihuanException(ResultCodeEnum.PASSWORD_EMPTY);
         }
 
         // 查询用户
         User user = this.getOne(new QueryWrapper<User>().eq("username", loginUserDto.getUsername()));
         if (user == null) {
-            throw new DihuanException(ResultCodeEnum.FAIL, "用户名或密码错误");
+            throw new DihuanException(ResultCodeEnum.USERNAME_OR_PASSWORD_ERROR);
         }
 
         // 校验密码（与注册时相同的 AES 加密后比对）
         String encryptedPassword = EncryptionUtil.encrypt(loginUserDto.getPassword());
         if (!encryptedPassword.equals(user.getPassword())) {
-            throw new DihuanException(ResultCodeEnum.FAIL, "用户名或密码错误");
+            throw new DihuanException(ResultCodeEnum.USERNAME_OR_PASSWORD_ERROR);
         }
 
         // 检查账号状态
         if (UserAccountStatusEnum.BANNED.equals(user.getStatus())) {
-            throw new DihuanException(ResultCodeEnum.FAIL, "账号已被封禁，请联系管理员");
+            throw new DihuanException(ResultCodeEnum.ACCOUNT_BANNED);
         }
         if (UserAccountStatusEnum.FROZEN.equals(user.getStatus())) {
-            throw new DihuanException(ResultCodeEnum.FAIL, "账号已被冻结，请联系管理员");
+            throw new DihuanException(ResultCodeEnum.ACCOUNT_FROZEN);
         }
         return user;
     }
@@ -155,13 +155,13 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
     void validateUserRegisterDto(RegisterUserDto registerUserDto){
         // 非空判断
         if(registerUserDto.getUsername() == null){
-            throw new DihuanException(ResultCodeEnum.FAIL, "用户名不能为空");
+            throw new DihuanException(ResultCodeEnum.USERNAME_EMPTY);
         }
         if(registerUserDto.getPassword() == null){
-            throw new DihuanException(ResultCodeEnum.FAIL, "密码不能为空");
+            throw new DihuanException(ResultCodeEnum.PASSWORD_EMPTY);
         }
         if(registerUserDto.getEmail() == null){
-            throw new DihuanException(ResultCodeEnum.FAIL, "邮箱不能为空");
+            throw new DihuanException(ResultCodeEnum.EMAIL_EMPTY);
         }
 
         // 非重复判断 逐一判断
@@ -169,7 +169,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         QueryWrapper<User> sameUsernameQueryWrapper = new QueryWrapper<User>().eq("username", registerUserDto.getUsername());
         boolean existSameUsernameUser = this.getOne(sameUsernameQueryWrapper)!=null;
         if(existSameUsernameUser){
-            throw new DihuanException(ResultCodeEnum.FAIL, "用户名已存在");
+            throw new DihuanException(ResultCodeEnum.USERNAME_ALREADY_EXISTS);
         }
 
         // 判断邮箱是否重复
@@ -177,23 +177,23 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
             QueryWrapper<User> sameEmailQueryWrapper = new QueryWrapper<User>().eq("email", registerUserDto.getEmail());
             boolean existSameEmailUser = this.getOne(sameEmailQueryWrapper)!=null;
             if(existSameEmailUser){
-                throw new DihuanException(ResultCodeEnum.FAIL, "邮箱已存在");
+                throw new DihuanException(ResultCodeEnum.EMAIL_ALREADY_EXISTS);
             }
         }
 
         // 判断用户名是否符合规则 (长度为6-20位，只能包含字母、数字和下划线)
         if(!registerUserDto.getUsername().matches("^[a-zA-Z0-9_]{6,20}$")){
-            throw new DihuanException(ResultCodeEnum.FAIL, "用户名不符合规则，长度为6-20位，只能包含字母、数字和下划线");
+            throw new DihuanException(ResultCodeEnum.USERNAME_FORMAT_INVALID);
         }
 
         // 密码 6-20位，只能包含字母、数字和特殊字符
         if(!registerUserDto.getPassword().matches("^[a-zA-Z0-9_]{6,20}$")){
-            throw new DihuanException(ResultCodeEnum.FAIL, "密码不符合规则，6-20位，只能包含字母、数字和特殊字符");
+            throw new DihuanException(ResultCodeEnum.PASSWORD_FORMAT_INVALID);
         }
 
         // 邮箱 符合规则 (标准邮箱格式：包含@符号和域名)
         if(StrUtil.isNotBlank(registerUserDto.getEmail()) && !registerUserDto.getEmail().matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$")){
-            throw new DihuanException(ResultCodeEnum.FAIL, "邮箱不符合规则");
+            throw new DihuanException(ResultCodeEnum.EMAIL_FORMAT_INVALID);
         }
 
         // 校验邮件验证码（Redis key: email:verify:register:{email}，Hash: uuid, code）
