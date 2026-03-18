@@ -4,10 +4,14 @@ import cn.dev33.satoken.stp.StpUtil;
 import cn.dev33.satoken.util.SaResult;
 import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.StrUtil;
+import com.dihuan.dihuan_config_manage_platform_model.vo.user.AvatarUrlVo;
 import com.dihuan.dihuan_config_manage_platform_model.vo.user.UserInfoVo;
+import com.dihuan.dihuan_config_manage_platform_user.service.MinioService;
+import io.minio.errors.ErrorResponseException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.dihuan.dihuan_config_manage_platform_common.exception.DihuanException;
 import com.dihuan.dihuan_config_manage_platform_common.result.ResultCodeEnum;
@@ -23,6 +27,11 @@ import com.dihuan.dihuan_config_manage_platform_model.entity.user.User;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.InputStream;
+import java.util.Set;
+import java.util.UUID;
 
 /**
 * @author hz25129861
@@ -39,6 +48,13 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
     @Autowired
     private StringRedisTemplate stringRedisTemplate;
 
+    @Autowired
+    private MinioService minioService;
+
+    private static final long MAX_AVATAR_SIZE = 2 * 1024 * 1024;
+    private static final Set<String> ALLOWED_AVATAR_TYPES = Set.of(
+            "image/jpeg", "image/png", "image/gif", "image/webp");
+
     /**
      * 用户注册
      * @param registerUserDto
@@ -47,7 +63,6 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
     public void registerUser(RegisterUserDto registerUserDto) {
         //默认名称 （幻仔+4位随机数）
         String defaultNickname = "幻仔"+ RandomUtil.randomNumbers(4);
-        String defaultAvatar = "https://www.dihuan.com/images/avatar.jpg";
 
         // 校验参数
         validateUserRegisterDto(registerUserDto);
@@ -61,7 +76,6 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
                 .email(StrUtil.isNotBlank(registerUserDto.getEmail())?registerUserDto.getEmail():null)
                 .status(UserAccountStatusEnum.NORMAL)
                 .nickname(defaultNickname)
-                .avatarUrl(defaultAvatar)
                 .build();
         this.save(user);
         logger.info("【用户注册】,用户注册成功,用户信息:{}", user);
@@ -114,6 +128,104 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         return queryResult;
     }
 
+    @Override
+    public AvatarUrlVo uploadAvatar(MultipartFile file) {
+        StpUtil.checkLogin();
+        Long userId = parseLoginId();
+        if (file == null || file.isEmpty()) {
+            throw new DihuanException(ResultCodeEnum.AVATAR_FILE_EMPTY);
+        }
+        if (file.getSize() > MAX_AVATAR_SIZE) {
+            throw new DihuanException(ResultCodeEnum.AVATAR_FILE_TOO_LARGE);
+        }
+        String contentType = file.getContentType();
+        if (contentType == null || !ALLOWED_AVATAR_TYPES.contains(contentType.toLowerCase())) {
+            throw new DihuanException(ResultCodeEnum.AVATAR_FILE_TYPE_NOT_SUPPORTED);
+        }
+
+        User user = this.getById(userId);
+        if (user == null) {
+            throw new DihuanException(ResultCodeEnum.NOT_LOGIN);
+        }
+
+        // 先删 MinIO 中该用户已有头像（按前缀），再上传新文件
+        minioService.removeAllUserAvatarObjectsBeforeUpload(userId);
+
+        String safeName = sanitizeAvatarFilename(file.getOriginalFilename());
+        String objectKey = MinioService.AVATAR_OBJECT_PREFIX + userId + "_"
+                + UUID.randomUUID().toString().replace("-", "") + "_" + safeName;
+
+        try (InputStream in = file.getInputStream()) {
+            String url = minioService.uploadObject(objectKey, in, file.getSize(), contentType);
+            LambdaUpdateWrapper<User> uw = new LambdaUpdateWrapper<>();
+            uw.eq(User::getId, userId).set(User::getAvatarUrl, url);
+            this.update(uw);
+            return AvatarUrlVo.builder().avatarUrl(url).build();
+        } catch (Exception e) {
+            logger.error("【头像上传】失败 userId={}", userId, e);
+            minioService.removeObjectQuietly(objectKey);
+            throw new DihuanException(ResultCodeEnum.AVATAR_STORAGE_FAILED);
+        }
+    }
+
+    @Override
+    public void deleteAvatar() {
+        StpUtil.checkLogin();
+        Long userId = parseLoginId();
+        User user = this.getById(userId);
+        if (user == null) {
+            return;
+        }
+        String url = user.getAvatarUrl();
+        if (url == null || url.isBlank()) {
+            return;
+        }
+        String key = minioService.objectKeyFromAvatarUrl(url);
+        if (key != null) {
+            try {
+                minioService.removeObject(key);
+            } catch (ErrorResponseException e) {
+                if (!"NoSuchKey".equals(e.errorResponse().code())) {
+                    logger.warn("【头像删除】MinIO 错误 userId={} key={}", userId, key, e);
+                    throw new DihuanException(ResultCodeEnum.AVATAR_DELETE_FAILED);
+                }
+            } catch (Exception e) {
+                logger.warn("【头像删除】失败 userId={} key={}", userId, key, e);
+                throw new DihuanException(ResultCodeEnum.AVATAR_DELETE_FAILED);
+            }
+        }
+        LambdaUpdateWrapper<User> uw = new LambdaUpdateWrapper<>();
+        uw.eq(User::getId, userId).set(User::getAvatarUrl, null);
+        this.update(uw);
+    }
+
+    private static Long parseLoginId() {
+        Object loginIdObj = StpUtil.getLoginId();
+        if (loginIdObj instanceof Long) {
+            return (Long) loginIdObj;
+        }
+        return Long.parseLong(loginIdObj.toString());
+    }
+
+    private static String sanitizeAvatarFilename(String original) {
+        String name = original != null ? original : "avatar.jpg";
+        name = name.replace('\\', '/');
+        int slash = name.lastIndexOf('/');
+        if (slash >= 0) {
+            name = name.substring(slash + 1);
+        }
+        name = name.replaceAll("[^a-zA-Z0-9._\\u4e00-\\u9fa5-]", "_");
+        if (name.isBlank()) {
+            name = "avatar.jpg";
+        }
+        if (name.length() > 120) {
+            int dot = name.lastIndexOf('.');
+            String ext = dot > 0 ? name.substring(dot) : "";
+            int baseLen = dot > 0 ? dot : Math.min(80, name.length());
+            name = name.substring(0, Math.min(80, baseLen)) + ext;
+        }
+        return name;
+    }
 
     /**
      * 登录参数校验
