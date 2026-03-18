@@ -3,6 +3,10 @@ spring:
     include: local   # 自动加载 application-local.yml（已 gitignore，需本地自建）
   application:
     name: dihuan-config-manage-platform-user
+  servlet:
+    multipart:
+      max-file-size: 2MB
+      max-request-size: 3MB
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: jdbc:mysql://127.0.0.1:3306/dihuan_config_manage_platform
@@ -36,6 +40,17 @@ springdoc:
     path: /api/user/v3/api-docs
   swagger-ui:
     enabled: false
+
+# MinIO（密钥建议放 application-local.yml）
+minio:
+  endpoint: http://127.0.0.1:9000
+  access-key: minioadmin
+  secret-key: minioadmin
+  bucket: dihuan
+  # 须与实际访问头像的 URL 一致（path 风格一般为 endpoint/bucket）
+  public-url-prefix: http://127.0.0.1:9000/dihuan
+  # 为桶设置匿名可读（GetObject）；若改为 false 则头像 URL 需签名访问
+  public-read-bucket: true
 
 # 迪幻平台配置
 dihuan:

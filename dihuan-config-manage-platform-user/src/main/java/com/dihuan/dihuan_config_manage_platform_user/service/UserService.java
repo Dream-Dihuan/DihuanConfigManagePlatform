@@ -5,7 +5,9 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import com.dihuan.dihuan_config_manage_platform_model.dto.user.LoginUserDto;
 import com.dihuan.dihuan_config_manage_platform_model.dto.user.RegisterUserDto;
 import com.dihuan.dihuan_config_manage_platform_model.entity.user.User;
+import com.dihuan.dihuan_config_manage_platform_model.vo.user.AvatarUrlVo;
 import com.dihuan.dihuan_config_manage_platform_model.vo.user.UserInfoVo;
+import org.springframework.web.multipart.MultipartFile;
 
 /**
 * @author 迪幻
@@ -27,4 +29,14 @@ public interface UserService extends IService<User> {
     void logout();
 
     UserInfoVo getUserInfo();
+
+    /**
+     * 当前用户上传头像（MinIO），并更新 avatar_url
+     */
+    AvatarUrlVo uploadAvatar(MultipartFile file);
+
+    /**
+     * 按用户表 avatar_url 删除 MinIO 对象并清空 avatar_url
+     */
+    void deleteAvatar();
 }

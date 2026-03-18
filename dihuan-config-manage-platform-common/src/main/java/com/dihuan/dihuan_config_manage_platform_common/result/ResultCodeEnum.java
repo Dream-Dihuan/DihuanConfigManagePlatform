@@ -54,7 +54,14 @@ public enum ResultCodeEnum {
     SHA256_DIGEST_FAILED(306, "SHA-256摘要失败"),
 
     // ========== 认证授权相关 (401-420) ==========
-    NOT_LOGIN(401, "未登录，请先登录");
+    NOT_LOGIN(401, "未登录，请先登录"),
+
+    // ========== 头像 / 文件 (421-430) ==========
+    AVATAR_FILE_EMPTY(421, "请选择要上传的头像文件"),
+    AVATAR_FILE_TYPE_NOT_SUPPORTED(422, "仅支持 JPG、PNG、GIF、WebP 图片"),
+    AVATAR_FILE_TOO_LARGE(423, "头像文件大小不能超过 2MB"),
+    AVATAR_STORAGE_FAILED(424, "头像存储失败，请稍后重试"),
+    AVATAR_DELETE_FAILED(425, "头像文件删除失败，请稍后重试");
 
 
 
