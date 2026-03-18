@@ -4,7 +4,6 @@ import cn.dev33.satoken.exception.NotLoginException;
 import cn.dev33.satoken.reactor.filter.SaReactorFilter;
 import cn.dev33.satoken.router.SaRouter;
 import cn.dev33.satoken.stp.StpUtil;
-import com.dihuan.dihuan_config_manage_platform_common.result.ResultCodeEnum;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -52,7 +51,7 @@ public class SaTokenConfig {
                 .setError(e -> {
                     // Sa-Token 异常统一转换为 JSON 响应
                     if (e instanceof NotLoginException) {
-                        return buildJson(ResultCodeEnum.NOT_LOGIN.getCode(), ResultCodeEnum.NOT_LOGIN.getMessage());
+                        return buildJson(401, "未登录，请先登录");
                     }
                     return buildJson(HttpStatus.UNAUTHORIZED.value(), e.getMessage());
                 });
