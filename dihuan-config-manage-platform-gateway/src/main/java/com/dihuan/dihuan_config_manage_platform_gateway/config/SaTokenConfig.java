@@ -44,7 +44,9 @@ public class SaTokenConfig {
                             .notMatch(
                                     "/api/user/login",
                                     "/api/user/register",
-                                    "/api/user/email/registerCode"
+                                    "/api/user/resetPassword",
+                                    "/api/user/email/registerCode",
+                                    "/api/user/email/resetPasswordCode"
                             )
                             .check(r -> StpUtil.checkLogin());
                 })

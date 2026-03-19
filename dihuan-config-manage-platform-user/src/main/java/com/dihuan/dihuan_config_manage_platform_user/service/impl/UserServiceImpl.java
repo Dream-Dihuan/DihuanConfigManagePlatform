@@ -20,6 +20,7 @@ import com.dihuan.dihuan_config_manage_platform_common.utils.email.EmailVerifica
 import com.dihuan.dihuan_config_manage_platform_common.utils.encryption.EncryptionUtil;
 import com.dihuan.dihuan_config_manage_platform_model.dto.user.LoginUserDto;
 import com.dihuan.dihuan_config_manage_platform_model.dto.user.RegisterUserDto;
+import com.dihuan.dihuan_config_manage_platform_model.dto.user.ResetPasswordDto;
 import com.dihuan.dihuan_config_manage_platform_model.dto.user.UpdateUserDto;
 import com.dihuan.dihuan_config_manage_platform_model.enums.user.UserAccountStatusEnum;
 import com.dihuan.dihuan_config_manage_platform_user.service.UserService;
@@ -359,6 +360,55 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
                 registerUserDto.getCaptchaKey(),
                 registerUserDto.getCaptchaCode(),
                 stringRedisTemplate);
+    }
+
+    /**
+     * 通过邮箱验证码修改密码：校验验证码 → 按邮箱查用户 → 更新密码 → 删除 Redis 验证码
+     */
+    @Override
+    public void resetPassword(ResetPasswordDto dto) {
+        if (StrUtil.isBlank(dto.getEmail())) {
+            throw new DihuanException(ResultCodeEnum.EMAIL_EMPTY);
+        }
+        if (StrUtil.isBlank(dto.getCaptchaKey()) || StrUtil.isBlank(dto.getCaptchaCode())) {
+            throw new DihuanException(ResultCodeEnum.EMAIL_VERIFICATION_CODE_ERROR);
+        }
+        if (StrUtil.isBlank(dto.getNewPassword())) {
+            throw new DihuanException(ResultCodeEnum.PASSWORD_EMPTY);
+        }
+        if (StrUtil.isBlank(dto.getConfirmNewPassword())) {
+            throw new DihuanException(ResultCodeEnum.PASSWORD_EMPTY);
+        }
+        if (!dto.getNewPassword().equals(dto.getConfirmNewPassword())) {
+            throw new DihuanException(ResultCodeEnum.PASSWORD_CONFIRM_MISMATCH);
+        }
+        if (!dto.getEmail().matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$")) {
+            throw new DihuanException(ResultCodeEnum.EMAIL_FORMAT_INVALID);
+        }
+        if (!dto.getNewPassword().matches("^[a-zA-Z0-9_]{6,20}$")) {
+            throw new DihuanException(ResultCodeEnum.PASSWORD_FORMAT_INVALID);
+        }
+
+        EmailVerificationUtils.verify(
+                EmailConstantEnum.RESET_PASSWORD,
+                dto.getEmail(),
+                dto.getCaptchaKey(),
+                dto.getCaptchaCode(),
+                stringRedisTemplate);
+
+        User user = this.getOne(new QueryWrapper<User>().eq("email", dto.getEmail()));
+        if (user == null) {
+            throw new DihuanException(ResultCodeEnum.EMAIL_NOT_REGISTERED);
+        }
+
+        String encryptedPassword = EncryptionUtil.encrypt(dto.getNewPassword());
+        this.update(new LambdaUpdateWrapper<User>()
+                .eq(User::getId, user.getId())
+                .set(User::getPassword, encryptedPassword));
+
+        String verifyKey = EmailConstantEnum.RESET_PASSWORD.verifyKey(dto.getEmail());
+        stringRedisTemplate.delete(verifyKey);
+        logger.info("【修改密码】邮箱 {} 密码已重置", dto.getEmail());
     }
 }
 
