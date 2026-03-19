@@ -20,6 +20,7 @@ import com.dihuan.dihuan_config_manage_platform_common.utils.email.EmailVerifica
 import com.dihuan.dihuan_config_manage_platform_common.utils.encryption.EncryptionUtil;
 import com.dihuan.dihuan_config_manage_platform_model.dto.user.LoginUserDto;
 import com.dihuan.dihuan_config_manage_platform_model.dto.user.RegisterUserDto;
+import com.dihuan.dihuan_config_manage_platform_model.dto.user.UpdateUserDto;
 import com.dihuan.dihuan_config_manage_platform_model.enums.user.UserAccountStatusEnum;
 import com.dihuan.dihuan_config_manage_platform_user.service.UserService;
 import com.dihuan.dihuan_config_manage_platform_user.mapper.UserMapper;
@@ -123,9 +124,52 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
                 .email(queriedUser.getEmail())
                 .phone(queriedUser.getPhone())
                 .avatarUrl(queriedUser.getAvatarUrl())
+                .signature(queriedUser.getSignature())
                 .build();
         logger.info("【获取当前登录用户信息】,用户信息:{}", queryResult);
         return queryResult;
+    }
+
+    @Override
+    public void updateUserInfo(UpdateUserDto updateUserDto) {
+        if (updateUserDto == null) {
+            return;
+        }
+        Long userId = parseLoginId();
+        User user = this.getById(userId);
+        if (user == null) {
+            throw new DihuanException(ResultCodeEnum.NOT_LOGIN);
+        }
+        LambdaUpdateWrapper<User> uw = new LambdaUpdateWrapper<User>().eq(User::getId, userId);
+        boolean needUpdate = false;
+        if (updateUserDto.getNickname() != null) {
+            String nickname = updateUserDto.getNickname().trim();
+            if (nickname.length() > 50) {
+                nickname = nickname.substring(0, 50);
+            }
+            uw.set(User::getNickname, nickname.isEmpty() ? null : nickname);
+            needUpdate = true;
+        }
+        if (updateUserDto.getPhone() != null) {
+            String phone = updateUserDto.getPhone().trim();
+            if (phone.length() > 255) {
+                phone = phone.substring(0, 255);
+            }
+            uw.set(User::getPhone, phone.isEmpty() ? null : phone);
+            needUpdate = true;
+        }
+        if (updateUserDto.getSignature() != null) {
+            String sig = updateUserDto.getSignature();
+            if (sig.length() > 255) {
+                sig = sig.substring(0, 255);
+            }
+            uw.set(User::getSignature, sig.isEmpty() ? null : sig);
+            needUpdate = true;
+        }
+        if (needUpdate) {
+            this.update(uw);
+            logger.info("【更新用户信息】userId={}", userId);
+        }
     }
 
     @Override

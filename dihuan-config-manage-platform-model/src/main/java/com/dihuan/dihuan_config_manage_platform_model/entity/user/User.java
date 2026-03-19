@@ -80,4 +80,11 @@ public class User extends BaseEntity {
     @TableField(value = "status")
     @Schema(description = "账号状态（0-正常/1-封禁/2-冻结）")
     private UserAccountStatusEnum status;
+
+    /**
+     * 用户签名（展示用，允许为空）
+     */
+    @TableField(value = "signature")
+    @Schema(description = "用户签名")
+    private String signature;
 }
