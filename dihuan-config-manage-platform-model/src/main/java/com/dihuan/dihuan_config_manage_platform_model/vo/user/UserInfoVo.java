@@ -52,4 +52,10 @@ public class UserInfoVo {
      */
     @Schema(description = "头像地址")
     private String avatarUrl;
+
+    /**
+     * 用户签名
+     */
+    @Schema(description = "用户签名")
+    private String signature;
 }
