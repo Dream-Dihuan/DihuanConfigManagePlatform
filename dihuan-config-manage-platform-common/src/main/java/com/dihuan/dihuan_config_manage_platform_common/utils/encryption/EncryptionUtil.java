@@ -9,30 +9,35 @@ import org.springframework.stereotype.Component;
 
 /**
  * 加密解密工具类统一入口
- * 提供便捷的加密解密方法封装
- * 
+ * 提供便捷的加密解密方法封装。
+ * 加密密钥在此处统一默认值，各微服务无需在 application.yml 中重复配置 dihuan.encryptKey；
+ * 若需覆盖，可在对应服务的配置中设置 dihuan.encryptKey。
+ *
  * @author 迪幻
  */
 @Component
 public class EncryptionUtil {
 
+    /**
+     * 默认加密密钥（全平台统一，仅在此配置一次，各微服务可不配 dihuan.encryptKey）
+     */
+    private static final String DEFAULT_ENCRYPT_KEY = "dihuan2024config";
+
     @Autowired
     private DihuanProperties dihuanProperties;
 
     /**
-     * 从配置中读取的加密密钥
+     * 从配置中读取的加密密钥，未配置时使用 DEFAULT_ENCRYPT_KEY
      */
     private static String encryptKey;
 
     /**
-     * 初始化密钥（从配置中读取）
+     * 初始化密钥：优先使用各服务配置的 dihuan.encryptKey，未配置时使用默认密钥
      */
     @PostConstruct
     public void init() {
-        encryptKey = dihuanProperties.getEncryptKey();
-        if (encryptKey == null || encryptKey.trim().isEmpty()) {
-            throw new DihuanException(ResultCodeEnum.ENCRYPT_KEY_NOT_CONFIGURED);
-        }
+        String configured = dihuanProperties.getEncryptKey();
+        encryptKey = (configured != null && !configured.trim().isEmpty()) ? configured.trim() : DEFAULT_ENCRYPT_KEY;
     }
 
     /**

@@ -30,6 +30,10 @@ spring:
           uri: lb://dihuan-config-manage-platform-user
           predicates:
             - Path=/api/user/**
+        - id: scope-service
+          uri: lb://dihuan-config-manage-platform-scope
+          predicates:
+            - Path=/api/scope/**
 
     # Sentinel 限流（可选：需先启动 Sentinel 控制台，未启动则仅使用代码中的默认规则）
     sentinel:
@@ -64,6 +68,9 @@ knife4j:
         # 浏览器通过此路径请求 → 网关路由 /api/user/** → user 服务直接处理
         url: /api/user/v3/api-docs
         order: 1
+      - name: 公共域管理
+        url: /api/scope/v3/api-docs
+        order: 2
 
 # Sa-Token 配置
 sa-token:
