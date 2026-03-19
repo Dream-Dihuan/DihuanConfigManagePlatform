@@ -13,6 +13,7 @@
     <module>dihuan-config-manage-platform-common</module>
     <module>dihuan-config-manage-platform-model</module>
     <module>dihuan-config-manage-platform-user</module>
+    <module>dihuan-config-manage-platform-scope</module>
     <module>dihuan-config-manage-platform-gateway</module>
   </modules>
 

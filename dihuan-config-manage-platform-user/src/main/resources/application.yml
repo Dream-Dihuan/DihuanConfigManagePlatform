@@ -1,3 +1,6 @@
+server:
+  port: 2387
+
 spring:
   profiles:
     include: local   # 自动加载 application-local.yml（已 gitignore，需本地自建）
