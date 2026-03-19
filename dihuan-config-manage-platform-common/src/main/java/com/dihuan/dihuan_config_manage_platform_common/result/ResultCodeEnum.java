@@ -33,6 +33,7 @@ public enum ResultCodeEnum {
     PASSWORD_FORMAT_INVALID(228, "密码不符合规则，6-20位，只能包含字母、数字和特殊字符"),
     ACCOUNT_BANNED(229, "账号已被封禁，请联系管理员"),
     ACCOUNT_FROZEN(230, "账号已被冻结，请联系管理员"),
+    PASSWORD_CONFIRM_MISMATCH(231, "两次输入的密码不一致"),
 
     // ========== 参数校验相关 (251-300) ==========
     DATA_EMPTY(251, "数据不能为空"),

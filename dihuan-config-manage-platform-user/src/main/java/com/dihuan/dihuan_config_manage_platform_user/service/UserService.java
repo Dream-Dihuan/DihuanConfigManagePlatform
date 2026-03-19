@@ -4,6 +4,7 @@ import cn.dev33.satoken.util.SaResult;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.dihuan.dihuan_config_manage_platform_model.dto.user.LoginUserDto;
 import com.dihuan.dihuan_config_manage_platform_model.dto.user.RegisterUserDto;
+import com.dihuan.dihuan_config_manage_platform_model.dto.user.ResetPasswordDto;
 import com.dihuan.dihuan_config_manage_platform_model.dto.user.UpdateUserDto;
 import com.dihuan.dihuan_config_manage_platform_model.entity.user.User;
 import com.dihuan.dihuan_config_manage_platform_model.vo.user.AvatarUrlVo;
@@ -45,4 +46,9 @@ public interface UserService extends IService<User> {
      * 按用户表 avatar_url 删除 MinIO 对象并清空 avatar_url
      */
     void deleteAvatar();
+
+    /**
+     * 通过邮箱验证码修改密码（校验验证码、按邮箱查用户、更新密码）
+     */
+    void resetPassword(ResetPasswordDto resetPasswordDto);
 }

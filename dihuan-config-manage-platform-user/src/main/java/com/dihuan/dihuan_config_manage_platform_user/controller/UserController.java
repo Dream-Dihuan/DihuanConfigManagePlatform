@@ -6,6 +6,7 @@ import cn.dev33.satoken.util.SaResult;
 import com.dihuan.dihuan_config_manage_platform_common.result.Result;
 import com.dihuan.dihuan_config_manage_platform_model.dto.user.LoginUserDto;
 import com.dihuan.dihuan_config_manage_platform_model.dto.user.RegisterUserDto;
+import com.dihuan.dihuan_config_manage_platform_model.dto.user.ResetPasswordDto;
 import com.dihuan.dihuan_config_manage_platform_model.dto.user.UpdateUserDto;
 import com.dihuan.dihuan_config_manage_platform_model.entity.user.User;
 import com.dihuan.dihuan_config_manage_platform_model.vo.user.AvatarUrlVo;
@@ -106,6 +107,17 @@ public class UserController {
     public Result<Void> deleteAvatar() {
         logger.info("【删除头像】,用户:{}", StpUtil.getLoginId());
         userService.deleteAvatar();
+        return Result.success();
+    }
+
+    /**
+     * 通过邮箱验证码修改密码（无需登录）
+     */
+    @PostMapping("/resetPassword")
+    @Operation(summary = "修改密码", description = "通过邮箱收到的验证码修改密码，需先调用发送重置密码验证码接口获取验证码")
+    public Result<Void> resetPassword(@RequestBody ResetPasswordDto resetPasswordDto) {
+        logger.info("【修改密码】邮箱:{}", resetPasswordDto.getEmail());
+        userService.resetPassword(resetPasswordDto);
         return Result.success();
     }
 }
