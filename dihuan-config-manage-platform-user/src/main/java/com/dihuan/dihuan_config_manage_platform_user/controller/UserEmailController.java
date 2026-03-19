@@ -44,4 +44,12 @@ public class UserEmailController {
         String verificationKey = userEmailService.sendResetPasswordCode(email);
         return Result.success(verificationKey);
     }
+
+    @PostMapping("/deleteAccountCode")
+    @Operation(summary = "发送注销账号验证码", description = "向当前登录用户绑定邮箱发送注销账号验证码（需登录），验证码存入 Redis，返回 verificationKey")
+    public Result<String> sendDeleteAccountCode() {
+        logger.info("【发送注销账号验证码】");
+        String verificationKey = userEmailService.sendDeleteAccountCode();
+        return Result.success(verificationKey);
+    }
 }

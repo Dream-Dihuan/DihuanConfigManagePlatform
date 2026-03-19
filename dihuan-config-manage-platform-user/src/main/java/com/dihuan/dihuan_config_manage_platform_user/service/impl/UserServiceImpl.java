@@ -12,6 +12,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.dihuan.dihuan_config_manage_platform_common.exception.DihuanException;
 import com.dihuan.dihuan_config_manage_platform_common.result.ResultCodeEnum;
@@ -20,6 +21,7 @@ import com.dihuan.dihuan_config_manage_platform_common.utils.email.EmailVerifica
 import com.dihuan.dihuan_config_manage_platform_common.utils.encryption.EncryptionUtil;
 import com.dihuan.dihuan_config_manage_platform_model.dto.user.LoginUserDto;
 import com.dihuan.dihuan_config_manage_platform_model.dto.user.RegisterUserDto;
+import com.dihuan.dihuan_config_manage_platform_model.dto.user.DeleteAccountDto;
 import com.dihuan.dihuan_config_manage_platform_model.dto.user.ResetPasswordDto;
 import com.dihuan.dihuan_config_manage_platform_model.dto.user.UpdateUserDto;
 import com.dihuan.dihuan_config_manage_platform_model.enums.user.UserAccountStatusEnum;
@@ -409,6 +411,37 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User>
         String verifyKey = EmailConstantEnum.RESET_PASSWORD.verifyKey(dto.getEmail());
         stringRedisTemplate.delete(verifyKey);
         logger.info("【修改密码】邮箱 {} 密码已重置", dto.getEmail());
+    }
+
+    /**
+     * 注销账号：校验当前用户邮箱验证码 → 逻辑删除用户 → 清除验证码 → 登出
+     */
+    @Override
+    public void deleteAccount(DeleteAccountDto dto) {
+        StpUtil.checkLogin();
+        Long userId = parseLoginId();
+        User user = this.getById(userId);
+        if (user == null) {
+            throw new DihuanException(ResultCodeEnum.NOT_LOGIN);
+        }
+        if (StrUtil.isBlank(user.getEmail())) {
+            throw new DihuanException(ResultCodeEnum.EMAIL_NOT_BOUND_FOR_DELETE);
+        }
+        if (StrUtil.isBlank(dto.getCaptchaKey()) || StrUtil.isBlank(dto.getCaptchaCode())) {
+            throw new DihuanException(ResultCodeEnum.EMAIL_VERIFICATION_CODE_ERROR);
+        }
+        EmailVerificationUtils.verify(
+                EmailConstantEnum.DELETE_ACCOUNT,
+                user.getEmail(),
+                dto.getCaptchaKey(),
+                dto.getCaptchaCode(),
+                stringRedisTemplate);
+
+        this.update(new UpdateWrapper<User>().eq("id", userId).set("is_delete", 1));
+        String verifyKey = EmailConstantEnum.DELETE_ACCOUNT.verifyKey(user.getEmail());
+        stringRedisTemplate.delete(verifyKey);
+        StpUtil.logout();
+        logger.info("【注销账号】userId={} 已注销", userId);
     }
 }
 

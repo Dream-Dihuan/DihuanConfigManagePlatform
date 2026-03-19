@@ -27,6 +27,13 @@ public interface UserEmailService {
     String sendResetPasswordCode(String email);
 
     /**
+     * 发送注销账号验证码邮件（需登录），向当前用户绑定邮箱发送，验证码写入 Redis，返回 verificationKey
+     *
+     * @return verificationKey（uuid）
+     */
+    String sendDeleteAccountCode();
+
+    /**
      * 异步发送注册验证码邮件（内部通过代理调用以触发 @Async）
      */
     void asyncSendRegisterEmail(String email, EmailVerificationCodeVo vo);
@@ -35,4 +42,9 @@ public interface UserEmailService {
      * 异步发送重置密码验证码邮件（内部通过代理调用以触发 @Async）
      */
     void asyncSendResetPasswordEmail(String email, String name, EmailVerificationCodeVo vo);
+
+    /**
+     * 异步发送注销账号验证码邮件（内部通过代理调用以触发 @Async）
+     */
+    void asyncSendDeleteAccountEmail(String email, String name, EmailVerificationCodeVo vo);
 }
