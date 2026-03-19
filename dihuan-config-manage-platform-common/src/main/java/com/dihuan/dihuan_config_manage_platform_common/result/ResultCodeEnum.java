@@ -21,6 +21,8 @@ public enum ResultCodeEnum {
     EMAIL_SEND_TOO_FREQUENTLY(208, "发送过于频繁，请1分钟后再试"),
     EMAIL_SEND_REGISTER_CODE_FAILED(209, "发送注册验证码邮件失败"),
     EMAIL_SEND_RESET_PASSWORD_CODE_FAILED(210, "发送重置密码验证码邮件失败"),
+    EMAIL_SEND_DELETE_ACCOUNT_CODE_FAILED(211, "发送注销账号验证码邮件失败"),
+    EMAIL_NOT_BOUND_FOR_DELETE(212, "账号未绑定邮箱，无法发送注销验证码"),
 
     // ========== 用户相关 (221-250) ==========
     USERNAME_EMPTY(221, "用户名不能为空"),

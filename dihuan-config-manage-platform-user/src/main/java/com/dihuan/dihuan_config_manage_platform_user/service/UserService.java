@@ -4,6 +4,7 @@ import cn.dev33.satoken.util.SaResult;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.dihuan.dihuan_config_manage_platform_model.dto.user.LoginUserDto;
 import com.dihuan.dihuan_config_manage_platform_model.dto.user.RegisterUserDto;
+import com.dihuan.dihuan_config_manage_platform_model.dto.user.DeleteAccountDto;
 import com.dihuan.dihuan_config_manage_platform_model.dto.user.ResetPasswordDto;
 import com.dihuan.dihuan_config_manage_platform_model.dto.user.UpdateUserDto;
 import com.dihuan.dihuan_config_manage_platform_model.entity.user.User;
@@ -51,4 +52,9 @@ public interface UserService extends IService<User> {
      * 通过邮箱验证码修改密码（校验验证码、按邮箱查用户、更新密码）
      */
     void resetPassword(ResetPasswordDto resetPasswordDto);
+
+    /**
+     * 注销账号：校验邮箱验证码后逻辑删除当前用户并登出
+     */
+    void deleteAccount(DeleteAccountDto deleteAccountDto);
 }

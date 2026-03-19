@@ -6,6 +6,7 @@ import cn.dev33.satoken.util.SaResult;
 import com.dihuan.dihuan_config_manage_platform_common.result.Result;
 import com.dihuan.dihuan_config_manage_platform_model.dto.user.LoginUserDto;
 import com.dihuan.dihuan_config_manage_platform_model.dto.user.RegisterUserDto;
+import com.dihuan.dihuan_config_manage_platform_model.dto.user.DeleteAccountDto;
 import com.dihuan.dihuan_config_manage_platform_model.dto.user.ResetPasswordDto;
 import com.dihuan.dihuan_config_manage_platform_model.dto.user.UpdateUserDto;
 import com.dihuan.dihuan_config_manage_platform_model.entity.user.User;
@@ -118,6 +119,17 @@ public class UserController {
     public Result<Void> resetPassword(@RequestBody ResetPasswordDto resetPasswordDto) {
         logger.info("【修改密码】邮箱:{}", resetPasswordDto.getEmail());
         userService.resetPassword(resetPasswordDto);
+        return Result.success();
+    }
+
+    /**
+     * 注销账号（需登录，需先调用发送注销验证码接口，再携带验证码提交）
+     */
+    @PostMapping("/deleteAccount")
+    @Operation(summary = "注销账号", description = "校验邮箱验证码后逻辑删除当前账号并登出，需先调用发送注销验证码接口获取验证码")
+    public Result<Void> deleteAccount(@RequestBody DeleteAccountDto deleteAccountDto) {
+        logger.info("【注销账号】用户:{}", StpUtil.getLoginId());
+        userService.deleteAccount(deleteAccountDto);
         return Result.success();
     }
 }

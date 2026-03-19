@@ -18,7 +18,9 @@ public enum EmailConstantEnum {
     /** 注册账户 */
     REGISTER_ACCOUNT("email:verify:register:", 15L, TimeUnit.MINUTES),
     /** 重置密码 */
-    RESET_PASSWORD("email:verify:reset:", 15L, TimeUnit.MINUTES);
+    RESET_PASSWORD("email:verify:reset:", 15L, TimeUnit.MINUTES),
+    /** 注销账号 */
+    DELETE_ACCOUNT("email:verify:delete:", 15L, TimeUnit.MINUTES);
 
     private final String keyPrefix;
     private final Long ttl;

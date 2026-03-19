@@ -1,5 +1,6 @@
 package com.dihuan.dihuan_config_manage_platform_user.service.impl;
 
+import cn.dev33.satoken.stp.StpUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.dihuan.dihuan_config_manage_platform_common.exception.DihuanException;
@@ -58,6 +59,8 @@ public class UserEmailServiceImpl implements UserEmailService {
     private String subjectRegister;
     @Value("${dihuan.email.subject.resetPassword:迪幻配置管理平台 - 密码重置验证码}")
     private String subjectResetPassword;
+    @Value("${dihuan.email.subject.deleteAccount:迪幻配置管理平台 - 注销账号验证码}")
+    private String subjectDeleteAccount;
 
     @Override
     public String sendRegisterCode(String email) {
@@ -90,6 +93,28 @@ public class UserEmailServiceImpl implements UserEmailService {
                 EmailConstantEnum.RESET_PASSWORD, email, stringRedisTemplate);
         EmailVerificationUtils.setRateLimit(email, stringRedisTemplate);
         self.asyncSendResetPasswordEmail(email, displayName, vo);
+        return vo.getUuid();
+    }
+
+    @Override
+    public String sendDeleteAccountCode() {
+        StpUtil.checkLogin();
+        Object loginIdObj = StpUtil.getLoginId();
+        Long loginId = loginIdObj instanceof Long ? (Long) loginIdObj : Long.parseLong(loginIdObj.toString());
+        com.dihuan.dihuan_config_manage_platform_model.entity.user.User user = userService.getById(loginId);
+        if (user == null) {
+            throw new DihuanException(ResultCodeEnum.NOT_LOGIN);
+        }
+        String email = user.getEmail();
+        if (StrUtil.isBlank(email) || !email.matches(EMAIL_REGEX)) {
+            throw new DihuanException(ResultCodeEnum.EMAIL_NOT_BOUND_FOR_DELETE);
+        }
+        EmailVerificationUtils.checkRateLimit(email, stringRedisTemplate);
+        EmailVerificationCodeVo vo = EmailVerificationUtils.createAndStore(
+                EmailConstantEnum.DELETE_ACCOUNT, email, stringRedisTemplate);
+        EmailVerificationUtils.setRateLimit(email, stringRedisTemplate);
+        String displayName = StrUtil.isNotBlank(user.getNickname()) ? user.getNickname() : "用户";
+        self.asyncSendDeleteAccountEmail(email, displayName, vo);
         return vo.getUuid();
     }
 
@@ -135,6 +160,29 @@ public class UserEmailServiceImpl implements UserEmailService {
             mailSender.send(message);
         } catch (Exception e) {
             throw new DihuanException(ResultCodeEnum.EMAIL_SEND_RESET_PASSWORD_CODE_FAILED);
+        }
+    }
+
+    @Async("mailExecutor")
+    public void asyncSendDeleteAccountEmail(String email, String name, EmailVerificationCodeVo vo) {
+        try {
+            Map<String, Object> model = new HashMap<>();
+            model.put("name", name);
+            model.put("verificationCode", vo.getCode());
+            model.put("ttl", EmailConstantEnum.DELETE_ACCOUNT.getTtl());
+            Template template = configuration.getTemplate("email/deleteAccount/delete-account.ftl");
+            String html = FreeMarkerTemplateUtils.processTemplateIntoString(template, model);
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+            helper.setFrom(StrUtil.isNotBlank(fromAddress) ? fromAddress : "noreply@dihuan.com");
+            helper.setTo(email);
+            helper.setSubject(subjectDeleteAccount);
+            helper.setText(html, true);
+            ClassPathResource imgResource = new ClassPathResource("templates/email/dihuanImage.png");
+            helper.addInline("dihuanImage", new ByteArrayResource(imgResource.getContentAsByteArray()), "image/png");
+            mailSender.send(message);
+        } catch (Exception e) {
+            throw new DihuanException(ResultCodeEnum.EMAIL_SEND_DELETE_ACCOUNT_CODE_FAILED);
         }
     }
 
