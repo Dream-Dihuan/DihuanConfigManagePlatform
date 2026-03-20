@@ -6,7 +6,7 @@ import com.dihuan.dihuan_config_manage_platform_common.exception.DihuanException
 import com.dihuan.dihuan_config_manage_platform_common.result.ResultCodeEnum;
 import com.dihuan.dihuan_config_manage_platform_model.dto.workspace.CreateWorkspaceDto;
 import com.dihuan.dihuan_config_manage_platform_model.dto.workspace.UpdateWorkspaceDto;
-import com.dihuan.dihuan_config_manage_platform_model.entity.workspace.Workspace;
+import com.dihuan.dihuan_config_manage_platform_model.entity.scope.WorkspaceInfo;
 import com.dihuan.dihuan_config_manage_platform_model.vo.workspace.WorkspaceVo;
 import com.dihuan.dihuan_config_manage_platform_scope.mapper.WorkspaceMapper;
 import com.dihuan.dihuan_config_manage_platform_scope.service.WorkspaceService;
@@ -22,7 +22,7 @@ import java.util.Objects;
  * @author 迪幻
  */
 @Service
-public class WorkspaceServiceImpl extends ServiceImpl<WorkspaceMapper, Workspace> implements WorkspaceService {
+public class WorkspaceServiceImpl extends ServiceImpl<WorkspaceMapper, WorkspaceInfo> implements WorkspaceService {
 
     @Override
     public WorkspaceVo createWorkspace(CreateWorkspaceDto dto) {
@@ -30,7 +30,7 @@ public class WorkspaceServiceImpl extends ServiceImpl<WorkspaceMapper, Workspace
             throw new DihuanException(ResultCodeEnum.DATA_EMPTY, "工作域名称不能为空");
         }
         Long creatorId = currentUserId();
-        Workspace workspace = Workspace.builder()
+        WorkspaceInfo workspace = WorkspaceInfo.builder()
                 .name(dto.getName().trim())
                 .description(StringUtils.hasText(dto.getDescription()) ? dto.getDescription().trim() : null)
                 .announcement(StringUtils.hasText(dto.getAnnouncement()) ? dto.getAnnouncement().trim() : null)
@@ -48,7 +48,7 @@ public class WorkspaceServiceImpl extends ServiceImpl<WorkspaceMapper, Workspace
         if (dto == null || dto.getId() == null) {
             throw new DihuanException(ResultCodeEnum.DATA_EMPTY, "工作域ID不能为空");
         }
-        Workspace existing = getById(dto.getId());
+        WorkspaceInfo existing = getById(dto.getId());
         if (existing == null) {
             throw new DihuanException(ResultCodeEnum.WORKSPACE_NOT_FOUND);
         }
@@ -89,7 +89,7 @@ public class WorkspaceServiceImpl extends ServiceImpl<WorkspaceMapper, Workspace
         if (id == null) {
             throw new DihuanException(ResultCodeEnum.DATA_EMPTY, "工作域ID不能为空");
         }
-        Workspace existing = getById(id);
+        WorkspaceInfo existing = getById(id);
         if (existing == null) {
             throw new DihuanException(ResultCodeEnum.WORKSPACE_NOT_FOUND);
         }
