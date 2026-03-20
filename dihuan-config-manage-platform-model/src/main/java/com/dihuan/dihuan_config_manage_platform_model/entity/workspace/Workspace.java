@@ -4,10 +4,9 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.dihuan.dihuan_config_manage_platform_model.entity.BaseEntity;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
-
-import java.io.Serializable;
 
 /**
  * 工作域实体类
@@ -20,13 +19,13 @@ import java.io.Serializable;
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
+@EqualsAndHashCode(callSuper = true)
 @Schema(description = "工作域实体")
-public class Workspace implements Serializable {
-
-    private static final long serialVersionUID = 1L;
+public class Workspace extends BaseEntity {
 
     /**
      * 工作域ID（雪花ID）
+     * 重写父类的 id 字段，使用雪花ID策略覆盖父类的自增ID
      */
     @TableId(value = "id", type = IdType.ASSIGN_ID)
     @Schema(description = "工作域ID（雪花ID）")
