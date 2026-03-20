@@ -140,3 +140,38 @@ WHERE NOT EXISTS (SELECT 1 FROM `scope_permission_item_info` i WHERE i.`code` = 
 INSERT INTO `scope_permission_item_info` (`id`, `scope_type`, `name`, `code`, `description`, `create_time`, `update_time`, `is_delete`)
 SELECT 1988880000000000024, 2, '删除应用', 'project.application.delete', '删除项目下应用', NOW(), NOW(), 0 FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM `scope_permission_item_info` i WHERE i.`code` = 'project.application.delete' AND i.`scope_type` = 2 AND i.`is_delete` = 0 LIMIT 1);
+
+-- configuration_info（配置主表，id 雪花由应用生成；无外键）
+CREATE TABLE IF NOT EXISTS `configuration_info` (
+	`id` BIGINT NOT NULL COMMENT '配置ID（雪花ID）',
+	`name` VARCHAR(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '配置名称',
+	`code` VARCHAR(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '配置代码',
+	`description` VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '配置说明',
+	`type` INT NOT NULL COMMENT '配置类别（0-默认类型/1-json类型/2-yaml类型）',
+	`content` TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '配置内容',
+	`environment` INT NOT NULL DEFAULT 0 COMMENT '配置环境（0-默认/1-开发环境/2-测试环境/3-生产环境）',
+	`creator_id` BIGINT NOT NULL COMMENT '配置创建者ID',
+	`scope_id` BIGINT NOT NULL COMMENT '群组ID',
+	`scope_type` INT NOT NULL COMMENT '群组类型（1-workspace/2-project/3-application）',
+	`create_time` datetime NOT NULL COMMENT '创建时间',
+	`update_time` datetime NOT NULL COMMENT '更新时间',
+	`is_delete` tinyint(1) unsigned NOT NULL DEFAULT '0' COMMENT '是否删除（0-正常/1-已删除）',
+	PRIMARY KEY (`id`),
+	UNIQUE KEY `uk_id` (`id`) USING BTREE COMMENT 'id唯一索引'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- configuration_history（配置变更历史，逻辑关联 configuration_info；无外键）
+CREATE TABLE IF NOT EXISTS `configuration_history` (
+	`id` BIGINT NOT NULL COMMENT '配置变更记录ID（雪花ID）',
+	`configuration_id` BIGINT NOT NULL COMMENT '配置ID（雪花ID）',
+	`description` VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '变更说明',
+	`name` VARCHAR(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '变更后配置名称',
+	`code` VARCHAR(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '变更后配置代码',
+	`type` INT NOT NULL COMMENT '变更后配置类别（0-默认类型/1-json类型/2-yaml类型）',
+	`content` TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '变更后配置内容',
+	`environment` INT NOT NULL DEFAULT 0 COMMENT '变更后配置环境（0-默认/1-开发环境/2-测试环境/3-生产环境）',
+	`operate_user_id` BIGINT NOT NULL COMMENT '操作用户ID',
+	`create_time` datetime NOT NULL COMMENT '历史记录创建时间',
+	PRIMARY KEY (`id`),
+	UNIQUE KEY `uk_id` (`id`) USING BTREE COMMENT 'id唯一索引'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
