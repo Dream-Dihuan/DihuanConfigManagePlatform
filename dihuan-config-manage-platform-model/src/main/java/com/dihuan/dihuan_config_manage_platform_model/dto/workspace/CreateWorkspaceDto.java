@@ -20,6 +20,6 @@ public class CreateWorkspaceDto {
     @Schema(description = "工作域公告")
     private String announcement;
 
-    @Schema(description = "工作域头像URL")
-    private String avatarUrl;
+    @Schema(description = "工作域 Logo URL")
+    private String logoUrl;
 }

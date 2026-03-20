@@ -54,11 +54,11 @@ public class Workspace implements Serializable {
     private String announcement;
 
     /**
-     * 工作域头像
+     * 工作域 Logo 地址
      */
-    @TableField(value = "avatar_url")
-    @Schema(description = "工作域头像")
-    private String avatarUrl;
+    @TableField(value = "logo_url")
+    @Schema(description = "工作域 Logo 地址")
+    private String logoUrl;
 
     /**
      * 工作域创建者ID

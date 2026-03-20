@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS `workspace` (
 	`name` VARCHAR(50) NOT NULL COMMENT '工作域名称',
 	`description` VARCHAR(255) DEFAULT NULL COMMENT '工作域描述',
 	`announcement` TEXT COMMENT '工作域公告',
-	`avatar_url` VARCHAR(100) DEFAULT NULL COMMENT '工作域头像',
+	`logo_url` VARCHAR(100) DEFAULT NULL COMMENT '工作域 Logo 地址',
 	`creator_id` BIGINT NOT NULL COMMENT '工作域创建者ID',
 	PRIMARY KEY (`id`),
 	UNIQUE KEY `uk_id` (`id`) USING BTREE COMMENT 'id唯一索引'

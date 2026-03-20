@@ -37,7 +37,7 @@ public class WorkspaceServiceImpl extends ServiceImpl<WorkspaceMapper, Workspace
                 .name(dto.getName().trim())
                 .description(StringUtils.hasText(dto.getDescription()) ? dto.getDescription().trim() : null)
                 .announcement(StringUtils.hasText(dto.getAnnouncement()) ? dto.getAnnouncement().trim() : null)
-                .avatarUrl(StringUtils.hasText(dto.getAvatarUrl()) ? dto.getAvatarUrl().trim() : null)
+                .logoUrl(StringUtils.hasText(dto.getLogoUrl()) ? dto.getLogoUrl().trim() : null)
                 .creatorId(creatorId)
                 .build();
         save(workspace);
