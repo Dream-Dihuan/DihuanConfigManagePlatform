@@ -77,7 +77,14 @@ public enum ResultCodeEnum {
     PROJECT_NOT_FOUND(441, "项目不存在"),
     PROJECT_NO_PERMISSION(442, "只有项目创建者可以执行该操作"),
     NOT_PROJECT_MEMBER(443, "您不是该项目的成员"),
-    CANNOT_KICK_PROJECT_OWNER(444, "不能将项目创建者移出项目");
+    CANNOT_KICK_PROJECT_OWNER(444, "不能将项目创建者移出项目"),
+    PROJECT_FEATURE_NO_PERMISSION(445, "您没有该项目下的相应权限"),
+
+    // ========== 应用 (446-455) ==========
+    APPLICATION_NOT_FOUND(446, "应用不存在"),
+    APPLICATION_NO_PERMISSION(447, "只有应用创建者可以执行该操作"),
+    NOT_APPLICATION_MEMBER(448, "您不是该应用的成员"),
+    CANNOT_KICK_APPLICATION_OWNER(449, "不能将应用创建者移出应用");
 
 
     // 状态码
