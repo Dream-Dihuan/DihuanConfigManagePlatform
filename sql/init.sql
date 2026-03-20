@@ -22,3 +22,15 @@ CREATE TABLE `user` (
                         UNIQUE KEY `uk_email` (`email`) USING BTREE COMMENT '电子邮箱唯一索引',
                         UNIQUE KEY `uk_phone` (`phone`) USING BTREE COMMENT '电话号码唯一索引'
 ) ENGINE=InnoDB AUTO_INCREMENT=2032753002351415299 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- workspace ddl（id 为雪花ID，由应用生成）
+CREATE TABLE IF NOT EXISTS `workspace` (
+	`id` BIGINT NOT NULL COMMENT '工作域ID（雪花ID）',
+	`name` VARCHAR(50) NOT NULL COMMENT '工作域名称',
+	`description` VARCHAR(255) DEFAULT NULL COMMENT '工作域描述',
+	`announcement` TEXT COMMENT '工作域公告',
+	`logo_url` VARCHAR(100) DEFAULT NULL COMMENT '工作域 Logo 地址',
+	`creator_id` BIGINT NOT NULL COMMENT '工作域创建者ID',
+	PRIMARY KEY (`id`),
+	UNIQUE KEY `uk_id` (`id`) USING BTREE COMMENT 'id唯一索引'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
