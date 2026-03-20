@@ -42,13 +42,11 @@
         <dependency>
             <groupId>com.dihuan</groupId>
             <artifactId>dihuan-config-manage-platform-common</artifactId>
-            <version>1.0-SNAPSHOT</version>
         </dependency>
 
         <dependency>
             <groupId>com.dihuan</groupId>
             <artifactId>dihuan-config-manage-platform-model</artifactId>
-            <version>1.0-SNAPSHOT</version>
             <scope>compile</scope>
         </dependency>
 

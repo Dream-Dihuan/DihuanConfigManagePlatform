@@ -15,11 +15,17 @@
     <module>dihuan-config-manage-platform-user</module>
     <module>dihuan-config-manage-platform-scope</module>
     <module>dihuan-config-manage-platform-gateway</module>
+    <module>dihuan-config-manage-platform-configuration</module>
   </modules>
 
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <java.version>21</java.version>
+    <!-- 与父工程 revision 一致，供各业务微服务引用 common / model -->
+    <dihuan.lib.version>1.0-SNAPSHOT</dihuan.lib.version>
+    <junit.version>3.8.1</junit.version>
+    <swagger-annotations-jakarta.version>2.2.19</swagger-annotations-jakarta.version>
+    <minio.version>8.5.5</minio.version>
     <spring-cloud-alibaba.version>2023.0.1.0</spring-cloud-alibaba.version>
     <spring-cloud.version>2023.0.1</spring-cloud.version>
     <spring-boot.version>3.2.4</spring-boot.version>
@@ -163,6 +169,40 @@
         <groupId>cn.dev33</groupId>
         <artifactId>sa-token-redis-jackson</artifactId>
         <version>${sa-token.version}</version>
+      </dependency>
+
+      <!-- 平台内部模块（子模块声明依赖时不写 version） -->
+      <dependency>
+        <groupId>com.dihuan</groupId>
+        <artifactId>dihuan-config-manage-platform-common</artifactId>
+        <version>${dihuan.lib.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.dihuan</groupId>
+        <artifactId>dihuan-config-manage-platform-model</artifactId>
+        <version>${dihuan.lib.version}</version>
+      </dependency>
+
+      <!-- common/model 遗留单测使用 JUnit 3 -->
+      <dependency>
+        <groupId>junit</groupId>
+        <artifactId>junit</artifactId>
+        <version>${junit.version}</version>
+        <scope>test</scope>
+      </dependency>
+
+      <!-- OpenAPI 注解（model 层 DTO 等） -->
+      <dependency>
+        <groupId>io.swagger.core.v3</groupId>
+        <artifactId>swagger-annotations-jakarta</artifactId>
+        <version>${swagger-annotations-jakarta.version}</version>
+      </dependency>
+
+      <!-- MinIO 对象存储（user 服务等） -->
+      <dependency>
+        <groupId>io.minio</groupId>
+        <artifactId>minio</artifactId>
+        <version>${minio.version}</version>
       </dependency>
     </dependencies>
   </dependencyManagement>
