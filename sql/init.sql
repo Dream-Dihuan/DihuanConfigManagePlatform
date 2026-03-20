@@ -112,3 +112,17 @@ CREATE TABLE IF NOT EXISTS `application_info` (
 	PRIMARY KEY (`id`),
 	UNIQUE KEY `uk_id` (`id`) USING BTREE COMMENT 'id唯一索引'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 工作域维度：项目相关权限单元（scope_type=1），code 与 Java 枚举 WorkspacePermissionCode 一致；按 code 去重可重复执行
+INSERT INTO `scope_permission_item_info` (`id`, `scope_type`, `name`, `code`, `description`, `create_time`, `update_time`, `is_delete`)
+SELECT 1988880000000000001, 1, '查看项目', 'workspace.project.view', '进入并查看工作域下项目列表', NOW(), NOW(), 0 FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `scope_permission_item_info` i WHERE i.`code` = 'workspace.project.view' AND i.`scope_type` = 1 AND i.`is_delete` = 0 LIMIT 1);
+INSERT INTO `scope_permission_item_info` (`id`, `scope_type`, `name`, `code`, `description`, `create_time`, `update_time`, `is_delete`)
+SELECT 1988880000000000002, 1, '创建项目', 'workspace.project.create', '在工作域下新建项目', NOW(), NOW(), 0 FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `scope_permission_item_info` i WHERE i.`code` = 'workspace.project.create' AND i.`scope_type` = 1 AND i.`is_delete` = 0 LIMIT 1);
+INSERT INTO `scope_permission_item_info` (`id`, `scope_type`, `name`, `code`, `description`, `create_time`, `update_time`, `is_delete`)
+SELECT 1988880000000000003, 1, '编辑项目', 'workspace.project.update', '修改工作域下项目信息', NOW(), NOW(), 0 FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `scope_permission_item_info` i WHERE i.`code` = 'workspace.project.update' AND i.`scope_type` = 1 AND i.`is_delete` = 0 LIMIT 1);
+INSERT INTO `scope_permission_item_info` (`id`, `scope_type`, `name`, `code`, `description`, `create_time`, `update_time`, `is_delete`)
+SELECT 1988880000000000004, 1, '删除项目', 'workspace.project.delete', '删除工作域下项目', NOW(), NOW(), 0 FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `scope_permission_item_info` i WHERE i.`code` = 'workspace.project.delete' AND i.`scope_type` = 1 AND i.`is_delete` = 0 LIMIT 1);

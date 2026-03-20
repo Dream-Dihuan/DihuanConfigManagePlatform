@@ -71,6 +71,7 @@ public enum ResultCodeEnum {
     WORKSPACE_NO_PERMISSION(432, "只有创建者可以操作该工作域"),
     NOT_WORKSPACE_MEMBER(433, "您不是该工作域的成员"),
     CANNOT_KICK_WORKSPACE_OWNER(434, "不能将工作域创建者移出工作域"),
+    WORKSPACE_FEATURE_NO_PERMISSION(435, "您没有该工作域下的相应权限"),
 
     // ========== 项目 (441-450) ==========
     PROJECT_NOT_FOUND(441, "项目不存在"),
