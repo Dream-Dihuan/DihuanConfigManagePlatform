@@ -11,7 +11,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * 统一资源详情/列表项：{@code resourceType} 与下方具体 VO 一致，三者仅其一非空。
+ * 资源树统一展示：{@code resourceType} 为 {@link ResourceKindEnum} 编码，且仅与 workspace/project/application/folder 四选一非空。
  *
  * @author 迪幻
  */
@@ -19,10 +19,10 @@ import lombok.NoArgsConstructor;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Schema(description = "统一资源载体（工作域/项目/应用等）")
+@Schema(description = "统一资源载体（仅工作域/项目/应用/文件夹四种形态）")
 public class ResourceDetailVo {
 
-    @Schema(description = "资源种类编码，同 ResourceKindEnum：1-工作域/2-项目/3-应用/4-配置/…")
+    @Schema(description = "资源种类编码，同 ResourceKindEnum：1-工作域/2-项目/3-应用/4-文件夹/5-配置/6-插件/7-其他")
     private Integer resourceType;
 
     @Schema(description = "当 resourceType=1 时有值")
@@ -33,6 +33,9 @@ public class ResourceDetailVo {
 
     @Schema(description = "当 resourceType=3 时有值")
     private ApplicationVo application;
+
+    @Schema(description = "当 resourceType=4 时有值")
+    private FolderVo folder;
 
     public static ResourceDetailVo ofWorkspace(WorkspaceVo vo) {
         if (vo == null) {
@@ -61,6 +64,16 @@ public class ResourceDetailVo {
         return ResourceDetailVo.builder()
                 .resourceType(ResourceKindEnum.APPLICATION.getCode())
                 .application(vo)
+                .build();
+    }
+
+    public static ResourceDetailVo ofFolder(FolderVo vo) {
+        if (vo == null) {
+            return null;
+        }
+        return ResourceDetailVo.builder()
+                .resourceType(ResourceKindEnum.FOLDER.getCode())
+                .folder(vo)
                 .build();
     }
 }

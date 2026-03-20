@@ -85,7 +85,7 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, ProjectInfo> 
                 .build();
         save(project);
         resourceRelationService.linkParentChild(
-                dto.getWorkspaceId(), ResourceKindEnum.WORKSPACE, project.getId(), ResourceKindEnum.PROJECT);
+                dto.getWorkspaceId(), ScopeTypeEnum.WORKSPACE, project.getId(), ResourceKindEnum.PROJECT);
         insertProjectMembership(project.getId(), userId);
         seedDefaultPermissionsForUser(project.getId(), userId);
         return toVo(project);

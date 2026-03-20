@@ -85,7 +85,7 @@ public class ApplicationServiceImpl extends ServiceImpl<ApplicationMapper, Appli
                 .build();
         save(application);
         resourceRelationService.linkParentChild(
-                dto.getProjectId(), ResourceKindEnum.PROJECT, application.getId(), ResourceKindEnum.APPLICATION);
+                dto.getProjectId(), ScopeTypeEnum.PROJECT, application.getId(), ResourceKindEnum.APPLICATION);
         insertApplicationMembership(application.getId(), userId);
         seedDefaultPermissionsForUser(application.getId(), userId);
         return toVo(application);

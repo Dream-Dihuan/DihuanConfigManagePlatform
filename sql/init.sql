@@ -81,13 +81,13 @@ CREATE TABLE IF NOT EXISTS `scope_permission_item_info` (
 	UNIQUE KEY `uk_id` (`id`) USING BTREE COMMENT 'id唯一索引'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- resource_relation（资源归属：所属端 parent — 拥有端 child；类型 1-工作域/2-项目/3-应用/4-配置/5-插件/6-其他）
+-- resource_relation（parent 为容器 ScopeTypeEnum：1-工作域/2-项目/3-应用/4-文件夹；child 为 ResourceKindEnum，含 5-配置/6-插件/7-其他等）
 CREATE TABLE IF NOT EXISTS `resource_relation` (
 	`id` BIGINT NOT NULL COMMENT '关系ID（雪花ID）',
 	`parent_id` BIGINT NOT NULL COMMENT '所属端资源ID',
-	`parent_type` INT NOT NULL COMMENT '所属端类型（1-工作域/2-项目/3-应用/4-配置/5-插件/6-其他）',
+	`parent_type` INT NOT NULL COMMENT '父容器类型 ScopeTypeEnum（1-工作域/2-项目/3-应用/4-文件夹）',
 	`child_id` BIGINT NOT NULL COMMENT '拥有端资源ID',
-	`child_type` INT NOT NULL COMMENT '拥有端类型（同上）',
+	`child_type` INT NOT NULL COMMENT '子资源种类 ResourceKindEnum（与 Java 枚举码一致）',
 	`create_time` datetime NOT NULL COMMENT '创建时间',
 	`update_time` datetime NOT NULL COMMENT '更新时间',
 	`is_delete` tinyint(1) unsigned NOT NULL DEFAULT '0' COMMENT '是否删除（0-正常/1-已删除）',
@@ -128,6 +128,19 @@ CREATE TABLE IF NOT EXISTS `application_info` (
 	UNIQUE KEY `uk_id` (`id`) USING BTREE COMMENT 'id唯一索引'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- folder_info（资源树文件夹；父容器链见 resource_relation，parent_type 可为工作域/项目/应用/文件夹）
+CREATE TABLE IF NOT EXISTS `folder_info` (
+	`id` BIGINT NOT NULL COMMENT '文件夹ID（雪花ID）',
+	`name` VARCHAR(100) NOT NULL COMMENT '文件夹名称',
+	`description` VARCHAR(255) DEFAULT NULL COMMENT '描述',
+	`create_id` BIGINT NOT NULL COMMENT '创建者用户ID',
+	`create_time` datetime NOT NULL COMMENT '创建时间',
+	`update_time` datetime NOT NULL COMMENT '更新时间',
+	`is_delete` tinyint(1) unsigned NOT NULL DEFAULT '0' COMMENT '是否删除（0-正常/1-已删除）',
+	PRIMARY KEY (`id`),
+	UNIQUE KEY `uk_id` (`id`) USING BTREE COMMENT 'id唯一索引'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- 工作域维度：项目相关权限单元（scope_type=1），code 与 Java 枚举 WorkspacePermissionCode 一致；按 code 去重可重复执行
 INSERT INTO `scope_permission_item_info` (`id`, `scope_type`, `name`, `code`, `description`, `create_time`, `update_time`, `is_delete`)
 SELECT 1988880000000000001, 1, '查看项目', 'workspace.project.view', '进入并查看工作域下项目列表', NOW(), NOW(), 0 FROM DUAL
@@ -156,7 +169,7 @@ INSERT INTO `scope_permission_item_info` (`id`, `scope_type`, `name`, `code`, `d
 SELECT 1988880000000000024, 2, '删除应用', 'project.application.delete', '删除项目下应用', NOW(), NOW(), 0 FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM `scope_permission_item_info` i WHERE i.`code` = 'project.application.delete' AND i.`scope_type` = 2 AND i.`is_delete` = 0 LIMIT 1);
 
--- configuration_info（配置主表；挂载 workspace/project/application 见 resource_relation：parent 为群组，child_type=4 配置）
+-- configuration_info（配置主表；挂载 workspace/project/application 见 resource_relation：parent 为群组 scope_type，child_type=5 配置）
 CREATE TABLE IF NOT EXISTS `configuration_info` (
 	`id` BIGINT NOT NULL COMMENT '配置ID（雪花ID）',
 	`name` VARCHAR(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '配置名称',

@@ -87,10 +87,14 @@ public enum ResultCodeEnum {
     CANNOT_KICK_APPLICATION_OWNER(449, "不能将应用创建者移出应用"),
 
     // ========== 资源树 / ResourceKind (456-465) ==========
-    /** 种类编码非 1～6，或详情接口 resourceType 为空、0 */
-    RESOURCE_KIND_CODE_INVALID(456, "资源种类编码无效：parentType 不得为 0；有效值为 1-6。子项查询中 childType 可为 0 或省略表示不限定子类型"),
+    /** 种类编码无效：详情 resourceType；子项 parentType（须为 ScopeTypeEnum 1-4）或 childType（ResourceKindEnum） */
+    RESOURCE_KIND_CODE_INVALID(456, "资源种类编码无效：parentType 不得为 0；须为父容器类型 1-工作域/2-项目/3-应用/4-文件夹。子项查询中 childType 可为 0 或省略表示不限定"),
     /** parentId 非虚拟根且在库中找不到对应工作域/项目/应用 */
-    RESOURCE_PARENT_ENTITY_NOT_FOUND(457, "parentId 对应资源不存在，无法列出子项");
+    RESOURCE_PARENT_ENTITY_NOT_FOUND(457, "parentId 对应资源不存在，无法列出子项"),
+    /** 项目只能从属于工作域、应用只能从属于项目等 */
+    RESOURCE_RELATION_PARENT_CHILD_MISMATCH(458, "资源父子关系不合法"),
+    FOLDER_NOT_FOUND(459, "文件夹不存在"),
+    FOLDER_NO_PERMISSION(460, "无权操作该文件夹（仅创建者可更新/删除；在文件夹下新建子项须为文件夹创建者）");
 
 
     // 状态码
