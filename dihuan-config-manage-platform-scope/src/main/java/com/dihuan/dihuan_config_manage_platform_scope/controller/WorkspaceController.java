@@ -52,7 +52,7 @@ public class WorkspaceController {
     /**
      * 删除工作域（仅创建者可操作）
      */
-    @DeleteMapping("/{id}")
+    @DeleteMapping("/delete/{id}")
     @Operation(summary = "删除工作域", description = "删除工作域；仅创建者可操作；需登录")
     public Result<Void> deleteWorkspace(@PathVariable("id") Long id) {
         logger.info("【删除工作域】id: {}", id);
