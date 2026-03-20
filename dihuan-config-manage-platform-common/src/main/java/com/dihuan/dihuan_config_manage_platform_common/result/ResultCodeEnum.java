@@ -64,8 +64,11 @@ public enum ResultCodeEnum {
     AVATAR_FILE_TYPE_NOT_SUPPORTED(422, "仅支持 JPG、PNG、GIF、WebP 图片"),
     AVATAR_FILE_TOO_LARGE(423, "头像文件大小不能超过 2MB"),
     AVATAR_STORAGE_FAILED(424, "头像存储失败，请稍后重试"),
-    AVATAR_DELETE_FAILED(425, "头像文件删除失败，请稍后重试");
+    AVATAR_DELETE_FAILED(425, "头像文件删除失败，请稍后重试"),
 
+    // ========== 工作域 (431-440) ==========
+    WORKSPACE_NOT_FOUND(431, "工作域不存在"),
+    WORKSPACE_NO_PERMISSION(432, "只有创建者可以操作该工作域");
 
 
     // 状态码

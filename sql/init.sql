@@ -31,6 +31,9 @@ CREATE TABLE IF NOT EXISTS `workspace` (
 	`announcement` TEXT COMMENT '工作域公告',
 	`logo_url` VARCHAR(100) DEFAULT NULL COMMENT '工作域 Logo 地址',
 	`creator_id` BIGINT NOT NULL COMMENT '工作域创建者ID',
+	`create_time` datetime NOT NULL COMMENT '创建时间',
+	`update_time` datetime NOT NULL COMMENT '更新时间',
+	`is_delete` tinyint(1) unsigned NOT NULL DEFAULT '0' COMMENT '是否删除（0-正常/1-已删除）',
 	PRIMARY KEY (`id`),
 	UNIQUE KEY `uk_id` (`id`) USING BTREE COMMENT 'id唯一索引'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

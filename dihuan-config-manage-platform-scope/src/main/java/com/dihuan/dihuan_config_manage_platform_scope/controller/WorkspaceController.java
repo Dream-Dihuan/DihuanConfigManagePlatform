@@ -2,6 +2,7 @@ package com.dihuan.dihuan_config_manage_platform_scope.controller;
 
 import com.dihuan.dihuan_config_manage_platform_common.result.Result;
 import com.dihuan.dihuan_config_manage_platform_model.dto.workspace.CreateWorkspaceDto;
+import com.dihuan.dihuan_config_manage_platform_model.dto.workspace.UpdateWorkspaceDto;
 import com.dihuan.dihuan_config_manage_platform_model.vo.workspace.WorkspaceVo;
 import com.dihuan.dihuan_config_manage_platform_scope.service.WorkspaceService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -35,5 +36,27 @@ public class WorkspaceController {
         logger.info("【创建工作域】传入参数: {}", dto);
         WorkspaceVo vo = workspaceService.createWorkspace(dto);
         return Result.success(vo);
+    }
+
+    /**
+     * 更新工作域（仅创建者可操作）
+     */
+    @PostMapping("/update")
+    @Operation(summary = "更新工作域", description = "部分更新：除 id 外仅传入的字段会写入；仅创建者可操作；需登录")
+    public Result<WorkspaceVo> updateWorkspace(@RequestBody UpdateWorkspaceDto dto) {
+        logger.info("【更新工作域】传入参数: {}", dto);
+        WorkspaceVo vo = workspaceService.updateWorkspace(dto);
+        return Result.success(vo);
+    }
+
+    /**
+     * 删除工作域（仅创建者可操作）
+     */
+    @DeleteMapping("/delete/{id}")
+    @Operation(summary = "删除工作域", description = "删除工作域；仅创建者可操作；需登录")
+    public Result<Void> deleteWorkspace(@PathVariable("id") Long id) {
+        logger.info("【删除工作域】id: {}", id);
+        workspaceService.deleteWorkspace(id);
+        return Result.success();
     }
 }
