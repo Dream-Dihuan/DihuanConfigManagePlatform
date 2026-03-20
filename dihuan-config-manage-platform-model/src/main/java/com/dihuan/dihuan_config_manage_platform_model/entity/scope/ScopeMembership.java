@@ -38,8 +38,4 @@ public class ScopeMembership extends BaseEntity {
     @TableField(value = "user_id")
     @Schema(description = "用户ID")
     private Long userId;
-
-    @TableField(value = "permission_collection_id")
-    @Schema(description = "权限集合ID")
-    private Long permissionCollectionId;
 }

@@ -1,20 +1,33 @@
 package com.dihuan.dihuan_config_manage_platform_scope.service.impl;
 
 import cn.dev33.satoken.stp.StpUtil;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.dihuan.dihuan_config_manage_platform_common.exception.DihuanException;
 import com.dihuan.dihuan_config_manage_platform_common.result.ResultCodeEnum;
-import com.dihuan.dihuan_config_manage_platform_model.dto.workspace.CreateWorkspaceDto;
-import com.dihuan.dihuan_config_manage_platform_model.dto.workspace.UpdateWorkspaceDto;
+import com.dihuan.dihuan_config_manage_platform_model.dto.workspace.*;
+import com.dihuan.dihuan_config_manage_platform_model.entity.scope.ScopeMemberPermissionCollectionInfo;
+import com.dihuan.dihuan_config_manage_platform_model.entity.scope.ScopeMembership;
+import com.dihuan.dihuan_config_manage_platform_model.entity.scope.ScopePermissionItemInfo;
 import com.dihuan.dihuan_config_manage_platform_model.entity.scope.WorkspaceInfo;
+import com.dihuan.dihuan_config_manage_platform_model.enums.scope.ScopeTypeEnum;
+import com.dihuan.dihuan_config_manage_platform_model.vo.common.PageResult;
 import com.dihuan.dihuan_config_manage_platform_model.vo.workspace.WorkspaceVo;
+import com.dihuan.dihuan_config_manage_platform_scope.mapper.ScopeMemberPermissionCollectionInfoMapper;
+import com.dihuan.dihuan_config_manage_platform_scope.mapper.ScopeMembershipMapper;
+import com.dihuan.dihuan_config_manage_platform_scope.mapper.ScopePermissionItemInfoMapper;
 import com.dihuan.dihuan_config_manage_platform_scope.mapper.WorkspaceMapper;
 import com.dihuan.dihuan_config_manage_platform_scope.service.WorkspaceService;
 import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.util.List;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * 工作域服务实现
@@ -24,7 +37,19 @@ import java.util.Objects;
 @Service
 public class WorkspaceServiceImpl extends ServiceImpl<WorkspaceMapper, WorkspaceInfo> implements WorkspaceService {
 
+    private static final long MAX_PAGE_SIZE = 100L;
+
+    @Autowired
+    private ScopeMembershipMapper scopeMembershipMapper;
+
+    @Autowired
+    private ScopeMemberPermissionCollectionInfoMapper permissionCollectionMapper;
+
+    @Autowired
+    private ScopePermissionItemInfoMapper permissionItemMapper;
+
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public WorkspaceVo createWorkspace(CreateWorkspaceDto dto) {
         if (dto == null || !StringUtils.hasText(dto.getName())) {
             throw new DihuanException(ResultCodeEnum.DATA_EMPTY, "工作域名称不能为空");
@@ -38,12 +63,15 @@ public class WorkspaceServiceImpl extends ServiceImpl<WorkspaceMapper, Workspace
                 .creatorId(creatorId)
                 .build();
         save(workspace);
+        insertMembership(workspace.getId(), creatorId);
+        seedDefaultPermissionsForUser(workspace.getId(), creatorId);
         WorkspaceVo vo = new WorkspaceVo();
         BeanUtils.copyProperties(workspace, vo);
         return vo;
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public WorkspaceVo updateWorkspace(UpdateWorkspaceDto dto) {
         if (dto == null || dto.getId() == null) {
             throw new DihuanException(ResultCodeEnum.DATA_EMPTY, "工作域ID不能为空");
@@ -53,9 +81,7 @@ public class WorkspaceServiceImpl extends ServiceImpl<WorkspaceMapper, Workspace
             throw new DihuanException(ResultCodeEnum.WORKSPACE_NOT_FOUND);
         }
         Long userId = currentUserId();
-        if (!Objects.equals(existing.getCreatorId(), userId)) {
-            throw new DihuanException(ResultCodeEnum.WORKSPACE_NO_PERMISSION);
-        }
+        assertCreator(existing, userId);
         boolean changed = false;
         if (dto.getName() != null) {
             if (!StringUtils.hasText(dto.getName().trim())) {
@@ -79,25 +105,247 @@ public class WorkspaceServiceImpl extends ServiceImpl<WorkspaceMapper, Workspace
         if (changed) {
             updateById(existing);
         }
-        WorkspaceVo vo = new WorkspaceVo();
-        BeanUtils.copyProperties(existing, vo);
-        return vo;
+        return toVo(existing);
     }
 
     @Override
-    public void deleteWorkspace(Long id) {
-        if (id == null) {
+    @Transactional(rollbackFor = Exception.class)
+    public void dismissWorkspace(Long workspaceId) {
+        if (workspaceId == null) {
             throw new DihuanException(ResultCodeEnum.DATA_EMPTY, "工作域ID不能为空");
         }
-        WorkspaceInfo existing = getById(id);
+        WorkspaceInfo existing = getById(workspaceId);
         if (existing == null) {
             throw new DihuanException(ResultCodeEnum.WORKSPACE_NOT_FOUND);
         }
+        assertCreator(existing, currentUserId());
+        deleteScopeRelations(workspaceId);
+        removeById(workspaceId);
+    }
+
+    @Override
+    public WorkspaceVo getWorkspaceInfo(Long workspaceId) {
+        if (workspaceId == null) {
+            throw new DihuanException(ResultCodeEnum.DATA_EMPTY, "工作域ID不能为空");
+        }
+        WorkspaceInfo ws = getById(workspaceId);
+        if (ws == null) {
+            throw new DihuanException(ResultCodeEnum.WORKSPACE_NOT_FOUND);
+        }
         Long userId = currentUserId();
-        if (!Objects.equals(existing.getCreatorId(), userId)) {
+        if (!isActiveMember(workspaceId, userId)) {
+            throw new DihuanException(ResultCodeEnum.NOT_WORKSPACE_MEMBER);
+        }
+        return toVo(ws);
+    }
+
+    @Override
+    public PageResult<WorkspaceVo> pageWorkspaceInfos(long current, long size) {
+        if (current < 1) {
+            throw new DihuanException(ResultCodeEnum.DATA_EMPTY, "页码必须大于等于 1");
+        }
+        if (size < 1 || size > MAX_PAGE_SIZE) {
+            throw new DihuanException(ResultCodeEnum.DATA_EMPTY, "每页条数须在 1～" + MAX_PAGE_SIZE + " 之间");
+        }
+        Long userId = currentUserId();
+        Page<WorkspaceInfo> page = new Page<>(current, size);
+        var result = baseMapper.selectPageByMemberUserId(page, userId);
+        List<WorkspaceVo> records = result.getRecords().stream().map(this::toVo).collect(Collectors.toList());
+        return PageResult.<WorkspaceVo>builder()
+                .current(result.getCurrent())
+                .size(result.getSize())
+                .total(result.getTotal())
+                .records(records)
+                .build();
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void inviteMember(InviteWorkspaceMemberDto dto) {
+        if (dto == null || dto.getWorkspaceId() == null || dto.getUserId() == null) {
+            throw new DihuanException(ResultCodeEnum.DATA_EMPTY, "工作域与用户不能为空");
+        }
+        WorkspaceInfo ws = requireWorkspace(dto.getWorkspaceId());
+        assertCreator(ws, currentUserId());
+        if (isActiveMember(dto.getWorkspaceId(), dto.getUserId())) {
+            return;
+        }
+        insertMembership(dto.getWorkspaceId(), dto.getUserId());
+        if (dto.getPermissions() != null && !dto.getPermissions().isEmpty()) {
+            for (WorkspacePermissionItemDto p : dto.getPermissions()) {
+                if (p.getPermissionItemId() == null) {
+                    throw new DihuanException(ResultCodeEnum.DATA_EMPTY, "permissionItemId 不能为空");
+                }
+                upsertMemberPermission(dto.getWorkspaceId(), dto.getUserId(), p.getPermissionItemId(), p.getPermissionValue());
+            }
+        } else {
+            copyMemberPermissions(dto.getWorkspaceId(), ws.getCreatorId(), dto.getUserId());
+        }
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void removeMember(RemoveWorkspaceMemberDto dto) {
+        if (dto == null || dto.getWorkspaceId() == null || dto.getUserId() == null) {
+            throw new DihuanException(ResultCodeEnum.DATA_EMPTY, "工作域与用户不能为空");
+        }
+        WorkspaceInfo ws = requireWorkspace(dto.getWorkspaceId());
+        assertCreator(ws, currentUserId());
+        if (Objects.equals(dto.getUserId(), ws.getCreatorId())) {
+            throw new DihuanException(ResultCodeEnum.CANNOT_KICK_WORKSPACE_OWNER);
+        }
+        ScopeMembership m = findActiveMembership(dto.getWorkspaceId(), dto.getUserId());
+        if (m == null) {
+            return;
+        }
+        scopeMembershipMapper.deleteById(m.getId());
+        List<ScopeMemberPermissionCollectionInfo> perms = permissionCollectionMapper.selectList(
+                Wrappers.lambdaQuery(ScopeMemberPermissionCollectionInfo.class)
+                        .eq(ScopeMemberPermissionCollectionInfo::getScopeId, dto.getWorkspaceId())
+                        .eq(ScopeMemberPermissionCollectionInfo::getScopeType, ScopeTypeEnum.WORKSPACE)
+                        .eq(ScopeMemberPermissionCollectionInfo::getUserId, dto.getUserId()));
+        for (ScopeMemberPermissionCollectionInfo p : perms) {
+            permissionCollectionMapper.deleteById(p.getId());
+        }
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void addMemberPermission(AddWorkspaceMemberPermissionDto dto) {
+        if (dto == null || dto.getWorkspaceId() == null || dto.getUserId() == null || dto.getPermissionItemId() == null) {
+            throw new DihuanException(ResultCodeEnum.DATA_EMPTY, "参数不完整");
+        }
+        WorkspaceInfo ws = requireWorkspace(dto.getWorkspaceId());
+        assertCreator(ws, currentUserId());
+        requireActiveMember(dto.getWorkspaceId(), dto.getUserId());
+        upsertMemberPermission(dto.getWorkspaceId(), dto.getUserId(), dto.getPermissionItemId(), dto.getPermissionValue());
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void removeMemberPermission(RemoveWorkspaceMemberPermissionDto dto) {
+        if (dto == null || dto.getWorkspaceId() == null || dto.getUserId() == null || dto.getPermissionItemId() == null) {
+            throw new DihuanException(ResultCodeEnum.DATA_EMPTY, "参数不完整");
+        }
+        WorkspaceInfo ws = requireWorkspace(dto.getWorkspaceId());
+        assertCreator(ws, currentUserId());
+        ScopeMemberPermissionCollectionInfo row = permissionCollectionMapper.selectOne(
+                Wrappers.lambdaQuery(ScopeMemberPermissionCollectionInfo.class)
+                        .eq(ScopeMemberPermissionCollectionInfo::getScopeId, dto.getWorkspaceId())
+                        .eq(ScopeMemberPermissionCollectionInfo::getScopeType, ScopeTypeEnum.WORKSPACE)
+                        .eq(ScopeMemberPermissionCollectionInfo::getUserId, dto.getUserId())
+                        .eq(ScopeMemberPermissionCollectionInfo::getPermissionItemId, dto.getPermissionItemId()));
+        if (row == null) {
+            return;
+        }
+        permissionCollectionMapper.deleteById(row.getId());
+    }
+
+    private void deleteScopeRelations(Long workspaceId) {
+        List<ScopeMembership> members = scopeMembershipMapper.selectList(
+                Wrappers.lambdaQuery(ScopeMembership.class)
+                        .eq(ScopeMembership::getScopeId, workspaceId)
+                        .eq(ScopeMembership::getScopeType, ScopeTypeEnum.WORKSPACE));
+        for (ScopeMembership m : members) {
+            scopeMembershipMapper.deleteById(m.getId());
+        }
+        List<ScopeMemberPermissionCollectionInfo> perms = permissionCollectionMapper.selectList(
+                Wrappers.lambdaQuery(ScopeMemberPermissionCollectionInfo.class)
+                        .eq(ScopeMemberPermissionCollectionInfo::getScopeId, workspaceId)
+                        .eq(ScopeMemberPermissionCollectionInfo::getScopeType, ScopeTypeEnum.WORKSPACE));
+        for (ScopeMemberPermissionCollectionInfo p : perms) {
+            permissionCollectionMapper.deleteById(p.getId());
+        }
+    }
+
+    private void insertMembership(Long workspaceId, Long userId) {
+        ScopeMembership member = ScopeMembership.builder()
+                .scopeId(workspaceId)
+                .scopeType(ScopeTypeEnum.WORKSPACE)
+                .userId(userId)
+                .build();
+        scopeMembershipMapper.insert(member);
+    }
+
+    private void seedDefaultPermissionsForUser(Long workspaceId, Long userId) {
+        List<ScopePermissionItemInfo> items = permissionItemMapper.selectList(
+                Wrappers.lambdaQuery(ScopePermissionItemInfo.class)
+                        .eq(ScopePermissionItemInfo::getScopeType, ScopeTypeEnum.WORKSPACE));
+        for (ScopePermissionItemInfo item : items) {
+            upsertMemberPermission(workspaceId, userId, item.getId(), "");
+        }
+    }
+
+    private void copyMemberPermissions(Long workspaceId, Long fromUserId, Long toUserId) {
+        List<ScopeMemberPermissionCollectionInfo> list = permissionCollectionMapper.selectList(
+                Wrappers.lambdaQuery(ScopeMemberPermissionCollectionInfo.class)
+                        .eq(ScopeMemberPermissionCollectionInfo::getScopeId, workspaceId)
+                        .eq(ScopeMemberPermissionCollectionInfo::getScopeType, ScopeTypeEnum.WORKSPACE)
+                        .eq(ScopeMemberPermissionCollectionInfo::getUserId, fromUserId));
+        for (ScopeMemberPermissionCollectionInfo row : list) {
+            upsertMemberPermission(workspaceId, toUserId, row.getPermissionItemId(), row.getPermissionValue());
+        }
+    }
+
+    private void upsertMemberPermission(Long workspaceId, Long userId, Long permissionItemId, String permissionValue) {
+        String val = permissionValue != null ? permissionValue : "";
+        ScopeMemberPermissionCollectionInfo existing = permissionCollectionMapper.selectOne(
+                Wrappers.lambdaQuery(ScopeMemberPermissionCollectionInfo.class)
+                        .eq(ScopeMemberPermissionCollectionInfo::getScopeId, workspaceId)
+                        .eq(ScopeMemberPermissionCollectionInfo::getScopeType, ScopeTypeEnum.WORKSPACE)
+                        .eq(ScopeMemberPermissionCollectionInfo::getUserId, userId)
+                        .eq(ScopeMemberPermissionCollectionInfo::getPermissionItemId, permissionItemId));
+        if (existing == null) {
+            ScopeMemberPermissionCollectionInfo row = ScopeMemberPermissionCollectionInfo.builder()
+                    .scopeId(workspaceId)
+                    .scopeType(ScopeTypeEnum.WORKSPACE)
+                    .userId(userId)
+                    .permissionItemId(permissionItemId)
+                    .permissionValue(val)
+                    .build();
+            permissionCollectionMapper.insert(row);
+        } else {
+            existing.setPermissionValue(val);
+            permissionCollectionMapper.updateById(existing);
+        }
+    }
+
+    private WorkspaceInfo requireWorkspace(Long workspaceId) {
+        WorkspaceInfo ws = getById(workspaceId);
+        if (ws == null) {
+            throw new DihuanException(ResultCodeEnum.WORKSPACE_NOT_FOUND);
+        }
+        return ws;
+    }
+
+    private static void assertCreator(WorkspaceInfo ws, Long userId) {
+        if (!Objects.equals(ws.getCreatorId(), userId)) {
             throw new DihuanException(ResultCodeEnum.WORKSPACE_NO_PERMISSION);
         }
-        removeById(id);
+    }
+
+    private void requireActiveMember(Long workspaceId, Long userId) {
+        if (!isActiveMember(workspaceId, userId)) {
+            throw new DihuanException(ResultCodeEnum.NOT_WORKSPACE_MEMBER, "目标用户不是该工作域成员");
+        }
+    }
+
+    private boolean isActiveMember(Long workspaceId, Long userId) {
+        return findActiveMembership(workspaceId, userId) != null;
+    }
+
+    private ScopeMembership findActiveMembership(Long workspaceId, Long userId) {
+        return scopeMembershipMapper.selectOne(
+                Wrappers.lambdaQuery(ScopeMembership.class)
+                        .eq(ScopeMembership::getScopeId, workspaceId)
+                        .eq(ScopeMembership::getScopeType, ScopeTypeEnum.WORKSPACE)
+                        .eq(ScopeMembership::getUserId, userId));
+    }
+
+    private WorkspaceVo toVo(WorkspaceInfo ws) {
+        WorkspaceVo vo = new WorkspaceVo();
+        BeanUtils.copyProperties(ws, vo);
+        return vo;
     }
 
     private static Long currentUserId() {

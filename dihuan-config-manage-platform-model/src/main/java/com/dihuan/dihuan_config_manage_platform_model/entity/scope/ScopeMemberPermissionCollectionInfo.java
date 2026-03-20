@@ -27,9 +27,17 @@ public class ScopeMemberPermissionCollectionInfo extends BaseEntity {
     @Schema(description = "成员权限集ID（雪花ID）")
     private Long id;
 
+    @TableField(value = "scope_id")
+    @Schema(description = "群组ID")
+    private Long scopeId;
+
     @TableField(value = "scope_type")
     @Schema(description = "群组类型（1-workspace/2-project/3-application）")
     private ScopeTypeEnum scopeType;
+
+    @TableField(value = "user_id")
+    @Schema(description = "用户ID")
+    private Long userId;
 
     @TableField(value = "permission_item_id")
     @Schema(description = "权限单元ID")

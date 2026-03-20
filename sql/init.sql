@@ -45,7 +45,6 @@ CREATE TABLE IF NOT EXISTS `scope_membership` (
 	`scope_id` BIGINT NOT NULL COMMENT '群组ID',
 	`scope_type` INT NOT NULL COMMENT '群组类型（1-workspace/2-project/3-application）',
 	`user_id` BIGINT NOT NULL COMMENT '用户ID',
-	`permission_collection_id` BIGINT NOT NULL COMMENT '权限集合ID',
 	`create_time` datetime NOT NULL COMMENT '创建时间',
 	`update_time` datetime NOT NULL COMMENT '更新时间',
 	`is_delete` tinyint(1) unsigned NOT NULL DEFAULT '0' COMMENT '是否删除（0-正常/1-已删除）',
@@ -53,10 +52,12 @@ CREATE TABLE IF NOT EXISTS `scope_membership` (
 	UNIQUE KEY `uk_id` (`id`) USING BTREE COMMENT 'id唯一索引'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- scope_member_permission_collection_info
+-- scope_member_permission_collection_info（成员在某 scope 下的具体权限项，无外键）
 CREATE TABLE IF NOT EXISTS `scope_member_permission_collection_info` (
 	`id` BIGINT NOT NULL COMMENT '成员权限集ID（雪花ID）',
+	`scope_id` BIGINT NOT NULL COMMENT '群组ID',
 	`scope_type` INT NOT NULL COMMENT '群组类型（1-workspace/2-project/3-application）',
+	`user_id` BIGINT NOT NULL COMMENT '用户ID',
 	`permission_item_id` BIGINT NOT NULL COMMENT '权限单元ID',
 	`permission_value` VARCHAR(255) NOT NULL COMMENT '权限价值内容',
 	`create_time` datetime NOT NULL COMMENT '创建时间',
