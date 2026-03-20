@@ -73,11 +73,10 @@
             <artifactId>knife4j-gateway-spring-boot-starter</artifactId>
         </dependency>
 
-        <!-- 公共模块（统一错误码管理） -->
+        <!-- 公共模块（统一错误码管理）；排除 Web，与 Gateway WebFlux 共存 -->
         <dependency>
             <groupId>com.dihuan</groupId>
             <artifactId>dihuan-config-manage-platform-common</artifactId>
-            <version>1.0-SNAPSHOT</version>
             <exclusions>
                 <exclusion>
                     <groupId>org.springframework.boot</groupId>
@@ -97,12 +96,6 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>com.dihuan</groupId>
-            <artifactId>dihuan-config-manage-platform-common</artifactId>
-            <version>1.0-SNAPSHOT</version>
-            <scope>compile</scope>
         </dependency>
     </dependencies>
 
