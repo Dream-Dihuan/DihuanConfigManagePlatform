@@ -21,6 +21,7 @@ import com.dihuan.dihuan_config_manage_platform_scope.mapper.ScopeMembershipMapp
 import com.dihuan.dihuan_config_manage_platform_scope.mapper.ScopePermissionItemInfoMapper;
 import com.dihuan.dihuan_config_manage_platform_scope.mapper.WorkspaceMapper;
 import com.dihuan.dihuan_config_manage_platform_scope.service.ProjectService;
+import com.dihuan.dihuan_config_manage_platform_scope.support.WorkspacePermissionHelper;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -53,6 +54,9 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, ProjectInfo> 
     @Autowired
     private WorkspaceMapper workspaceMapper;
 
+    @Autowired
+    private WorkspacePermissionHelper workspacePermissionHelper;
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public ProjectVo createProject(CreateProjectDto dto) {
@@ -64,8 +68,8 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, ProjectInfo> 
             throw new DihuanException(ResultCodeEnum.WORKSPACE_NOT_FOUND);
         }
         Long userId = currentUserId();
-        if (!isWorkspaceMember(dto.getWorkspaceId(), userId)) {
-            throw new DihuanException(ResultCodeEnum.NOT_WORKSPACE_MEMBER, "仅工作域成员可创建项目");
+        if (!workspacePermissionHelper.canCreateProjectInWorkspace(workspace, userId)) {
+            throw new DihuanException(ResultCodeEnum.WORKSPACE_FEATURE_NO_PERMISSION, "您无权在此工作域创建项目（工作域创建者默认拥有全部工作域权限；其他成员需具备 workspace.project.create）");
         }
         ProjectInfo project = ProjectInfo.builder()
                 .workspaceId(dto.getWorkspaceId())
@@ -159,6 +163,15 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, ProjectInfo> 
             throw new DihuanException(ResultCodeEnum.DATA_EMPTY, "每页条数须在 1～" + MAX_PAGE_SIZE + " 之间");
         }
         Long userId = currentUserId();
+        if (workspaceId != null) {
+            WorkspaceInfo ws = workspaceMapper.selectById(workspaceId);
+            if (ws == null) {
+                throw new DihuanException(ResultCodeEnum.WORKSPACE_NOT_FOUND);
+            }
+            if (!workspacePermissionHelper.canViewProjectsUnderWorkspace(ws, userId)) {
+                throw new DihuanException(ResultCodeEnum.WORKSPACE_FEATURE_NO_PERMISSION, "您无权查看该工作域下的项目列表（工作域创建者默认拥有全部工作域权限；其他成员需具备 workspace.project.view）");
+            }
+        }
         Page<ProjectInfo> page = new Page<>(current, size);
         var result = baseMapper.selectPageByMemberUserId(page, userId, workspaceId);
         List<ProjectVo> records = result.getRecords().stream().map(this::toVo).collect(Collectors.toList());
@@ -351,14 +364,6 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, ProjectInfo> 
                         .eq(ScopeMembership::getScopeId, projectId)
                         .eq(ScopeMembership::getScopeType, ScopeTypeEnum.PROJECT)
                         .eq(ScopeMembership::getUserId, userId));
-    }
-
-    private boolean isWorkspaceMember(Long workspaceId, Long userId) {
-        return scopeMembershipMapper.selectOne(
-                Wrappers.lambdaQuery(ScopeMembership.class)
-                        .eq(ScopeMembership::getScopeId, workspaceId)
-                        .eq(ScopeMembership::getScopeType, ScopeTypeEnum.WORKSPACE)
-                        .eq(ScopeMembership::getUserId, userId)) != null;
     }
 
     private ProjectVo toVo(ProjectInfo p) {

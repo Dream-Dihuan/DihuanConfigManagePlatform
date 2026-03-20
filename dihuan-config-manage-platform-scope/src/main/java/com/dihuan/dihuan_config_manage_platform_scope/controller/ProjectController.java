@@ -29,7 +29,7 @@ public class ProjectController {
     private ProjectService projectService;
 
     @PostMapping("/create")
-    @Operation(summary = "创建项目", description = "须为所属工作域有效成员；当前用户为项目创建者；写入项目成员及项目类型默认权限项（若有）")
+    @Operation(summary = "创建项目", description = "工作域创建者默认拥有全部工作域权限（含创建项目）；其他成员须具备集合表中的 workspace.project.create")
     public Result<ProjectVo> createProject(@RequestBody CreateProjectDto dto) {
         logger.info("【创建项目】{}", dto);
         return Result.success(projectService.createProject(dto));
@@ -91,7 +91,7 @@ public class ProjectController {
     }
 
     @GetMapping("/info/page")
-    @Operation(summary = "分页列出我参与的项目", description = "可选 workspaceId 限定某一工作域；仅未删除项目")
+    @Operation(summary = "分页列出我参与的项目", description = "未传 workspaceId：返回当前用户作为成员的全部项目。传入 workspaceId 时：工作域创建者默认可浏览；其他成员须具备 workspace.project.view")
     public Result<PageResult<ProjectVo>> pageProjectInfos(
             @Parameter(description = "当前页，从 1 开始", required = true) @RequestParam long current,
             @Parameter(description = "每页条数，最大 100", required = true) @RequestParam long size,
