@@ -5,6 +5,7 @@ import com.dihuan.dihuan_config_manage_platform_model.entity.scope.ProjectInfo;
 import com.dihuan.dihuan_config_manage_platform_model.entity.scope.ScopeMemberPermissionCollectionInfo;
 import com.dihuan.dihuan_config_manage_platform_model.entity.scope.ScopeMembership;
 import com.dihuan.dihuan_config_manage_platform_model.entity.scope.ScopePermissionItemInfo;
+import com.dihuan.dihuan_config_manage_platform_model.enums.scope.ProjectPermissionCode;
 import com.dihuan.dihuan_config_manage_platform_model.enums.scope.ScopeTypeEnum;
 import com.dihuan.dihuan_config_manage_platform_scope.mapper.ProjectMapper;
 import com.dihuan.dihuan_config_manage_platform_scope.mapper.ScopeMemberPermissionCollectionInfoMapper;
@@ -79,5 +80,25 @@ public class ProjectPermissionHelper {
             return false;
         }
         return ScopePermissionValueParser.isAllowed(row.getPermissionValue());
+    }
+
+    /**
+     * 在项目下创建应用：项目创建者默认拥有全部项目权限；其他成员须具备 {@link ProjectPermissionCode#APPLICATION_CREATE}。
+     */
+    public boolean canCreateApplicationInProject(ProjectInfo project, Long userId) {
+        if (project == null || userId == null) {
+            return false;
+        }
+        return hasProjectPermission(project.getId(), userId, ProjectPermissionCode.APPLICATION_CREATE.getCode());
+    }
+
+    /**
+     * 在指定项目上下文中浏览应用列表：项目创建者默认可浏览；其他成员须具备 {@link ProjectPermissionCode#APPLICATION_VIEW}。
+     */
+    public boolean canViewApplicationsUnderProject(ProjectInfo project, Long userId) {
+        if (project == null || userId == null) {
+            return false;
+        }
+        return hasProjectPermission(project.getId(), userId, ProjectPermissionCode.APPLICATION_VIEW.getCode());
     }
 }

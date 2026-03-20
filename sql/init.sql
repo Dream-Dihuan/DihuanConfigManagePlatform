@@ -126,3 +126,17 @@ WHERE NOT EXISTS (SELECT 1 FROM `scope_permission_item_info` i WHERE i.`code` = 
 INSERT INTO `scope_permission_item_info` (`id`, `scope_type`, `name`, `code`, `description`, `create_time`, `update_time`, `is_delete`)
 SELECT 1988880000000000004, 1, '删除项目', 'workspace.project.delete', '删除工作域下项目', NOW(), NOW(), 0 FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM `scope_permission_item_info` i WHERE i.`code` = 'workspace.project.delete' AND i.`scope_type` = 1 AND i.`is_delete` = 0 LIMIT 1);
+
+-- 项目维度：应用相关权限单元（scope_type=2 project），code 与 Java 枚举 ProjectPermissionCode 一致
+INSERT INTO `scope_permission_item_info` (`id`, `scope_type`, `name`, `code`, `description`, `create_time`, `update_time`, `is_delete`)
+SELECT 1988880000000000021, 2, '查看应用', 'project.application.view', '查看项目下应用列表', NOW(), NOW(), 0 FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `scope_permission_item_info` i WHERE i.`code` = 'project.application.view' AND i.`scope_type` = 2 AND i.`is_delete` = 0 LIMIT 1);
+INSERT INTO `scope_permission_item_info` (`id`, `scope_type`, `name`, `code`, `description`, `create_time`, `update_time`, `is_delete`)
+SELECT 1988880000000000022, 2, '创建应用', 'project.application.create', '在项目下新建应用', NOW(), NOW(), 0 FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `scope_permission_item_info` i WHERE i.`code` = 'project.application.create' AND i.`scope_type` = 2 AND i.`is_delete` = 0 LIMIT 1);
+INSERT INTO `scope_permission_item_info` (`id`, `scope_type`, `name`, `code`, `description`, `create_time`, `update_time`, `is_delete`)
+SELECT 1988880000000000023, 2, '编辑应用', 'project.application.update', '修改项目下应用信息', NOW(), NOW(), 0 FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `scope_permission_item_info` i WHERE i.`code` = 'project.application.update' AND i.`scope_type` = 2 AND i.`is_delete` = 0 LIMIT 1);
+INSERT INTO `scope_permission_item_info` (`id`, `scope_type`, `name`, `code`, `description`, `create_time`, `update_time`, `is_delete`)
+SELECT 1988880000000000024, 2, '删除应用', 'project.application.delete', '删除项目下应用', NOW(), NOW(), 0 FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `scope_permission_item_info` i WHERE i.`code` = 'project.application.delete' AND i.`scope_type` = 2 AND i.`is_delete` = 0 LIMIT 1);
