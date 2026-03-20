@@ -3,10 +3,8 @@ package com.dihuan.dihuan_config_manage_platform_scope.controller;
 import com.dihuan.dihuan_config_manage_platform_common.result.Result;
 import com.dihuan.dihuan_config_manage_platform_model.dto.application.*;
 import com.dihuan.dihuan_config_manage_platform_model.vo.application.ApplicationVo;
-import com.dihuan.dihuan_config_manage_platform_model.vo.common.PageResult;
 import com.dihuan.dihuan_config_manage_platform_scope.service.ApplicationService;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -80,23 +78,5 @@ public class ApplicationController {
     public Result<ApplicationVo> updateApplicationInfo(@RequestBody UpdateApplicationDto dto) {
         logger.info("【更新应用】{}", dto);
         return Result.success(applicationService.updateApplication(dto));
-    }
-
-    @GetMapping("/info")
-    @Operation(summary = "应用详情", description = "仅应用成员可见")
-    public Result<ApplicationVo> getApplicationInfo(
-            @Parameter(description = "应用ID", required = true) @RequestParam Long applicationId) {
-        logger.info("【应用详情】applicationId: {}", applicationId);
-        return Result.success(applicationService.getApplicationInfo(applicationId));
-    }
-
-    @GetMapping("/info/page")
-    @Operation(summary = "分页列出我参与的应用", description = "未传 projectId：全部。传入 projectId：仅该项目下，且须具备 project.application.view（项目创建者免检）")
-    public Result<PageResult<ApplicationVo>> pageApplications(
-            @Parameter(description = "当前页，从 1 开始", required = true) @RequestParam long current,
-            @Parameter(description = "每页条数，最大 100", required = true) @RequestParam long size,
-            @Parameter(description = "可选，所属项目ID") @RequestParam(required = false) Long projectId) {
-        logger.info("【应用分页】current={}, size={}, projectId={}", current, size, projectId);
-        return Result.success(applicationService.pageApplications(current, size, projectId));
     }
 }

@@ -12,6 +12,7 @@ import com.dihuan.dihuan_config_manage_platform_model.entity.scope.ScopeMemberPe
 import com.dihuan.dihuan_config_manage_platform_model.entity.scope.ScopeMembership;
 import com.dihuan.dihuan_config_manage_platform_model.entity.scope.ScopePermissionItemInfo;
 import com.dihuan.dihuan_config_manage_platform_model.entity.scope.WorkspaceInfo;
+import com.dihuan.dihuan_config_manage_platform_model.enums.relation.ResourceKindEnum;
 import com.dihuan.dihuan_config_manage_platform_model.enums.scope.ScopeTypeEnum;
 import com.dihuan.dihuan_config_manage_platform_model.vo.common.PageResult;
 import com.dihuan.dihuan_config_manage_platform_model.vo.project.ProjectVo;
@@ -21,6 +22,7 @@ import com.dihuan.dihuan_config_manage_platform_scope.mapper.ScopeMembershipMapp
 import com.dihuan.dihuan_config_manage_platform_scope.mapper.ScopePermissionItemInfoMapper;
 import com.dihuan.dihuan_config_manage_platform_scope.mapper.WorkspaceMapper;
 import com.dihuan.dihuan_config_manage_platform_scope.service.ProjectService;
+import com.dihuan.dihuan_config_manage_platform_scope.service.ResourceRelationService;
 import com.dihuan.dihuan_config_manage_platform_scope.support.WorkspacePermissionHelper;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -57,6 +59,9 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, ProjectInfo> 
     @Autowired
     private WorkspacePermissionHelper workspacePermissionHelper;
 
+    @Autowired
+    private ResourceRelationService resourceRelationService;
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public ProjectVo createProject(CreateProjectDto dto) {
@@ -72,7 +77,6 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, ProjectInfo> 
             throw new DihuanException(ResultCodeEnum.WORKSPACE_FEATURE_NO_PERMISSION, "您无权在此工作域创建项目（工作域创建者默认拥有全部工作域权限；其他成员需具备 workspace.project.create）");
         }
         ProjectInfo project = ProjectInfo.builder()
-                .workspaceId(dto.getWorkspaceId())
                 .name(dto.getName().trim())
                 .description(StringUtils.hasText(dto.getDescription()) ? dto.getDescription().trim() : null)
                 .announcement(StringUtils.hasText(dto.getAnnouncement()) ? dto.getAnnouncement().trim() : null)
@@ -80,6 +84,8 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, ProjectInfo> 
                 .createId(userId)
                 .build();
         save(project);
+        resourceRelationService.linkParentChild(
+                dto.getWorkspaceId(), ScopeTypeEnum.WORKSPACE, project.getId(), ResourceKindEnum.PROJECT);
         insertProjectMembership(project.getId(), userId);
         seedDefaultPermissionsForUser(project.getId(), userId);
         return toVo(project);
@@ -135,6 +141,7 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, ProjectInfo> 
         }
         assertProjectOwner(existing, currentUserId());
         deleteProjectScopeRelations(projectId);
+        resourceRelationService.removeEdgesForProject(projectId);
         removeById(projectId);
     }
 
@@ -155,7 +162,7 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, ProjectInfo> 
     }
 
     @Override
-    public PageResult<ProjectVo> pageProjectInfos(long current, long size, Long workspaceId) {
+    public PageResult<ProjectVo> pageProjectInfos(long current, long size, Long workspaceId, String name) {
         if (current < 1) {
             throw new DihuanException(ResultCodeEnum.DATA_EMPTY, "页码必须大于等于 1");
         }
@@ -173,7 +180,7 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, ProjectInfo> 
             }
         }
         Page<ProjectInfo> page = new Page<>(current, size);
-        var result = baseMapper.selectPageByMemberUserId(page, userId, workspaceId);
+        var result = baseMapper.selectPageByMemberUserId(page, userId, workspaceId, name);
         List<ProjectVo> records = result.getRecords().stream().map(this::toVo).collect(Collectors.toList());
         return PageResult.<ProjectVo>builder()
                 .current(result.getCurrent())
@@ -369,6 +376,7 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, ProjectInfo> 
     private ProjectVo toVo(ProjectInfo p) {
         ProjectVo vo = new ProjectVo();
         BeanUtils.copyProperties(p, vo);
+        vo.setWorkspaceId(resourceRelationService.findWorkspaceIdForProject(p.getId()));
         return vo;
     }
 

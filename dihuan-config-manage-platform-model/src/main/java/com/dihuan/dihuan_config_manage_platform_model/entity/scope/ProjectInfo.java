@@ -26,10 +26,6 @@ public class ProjectInfo extends BaseEntity {
     @Schema(description = "项目ID（雪花ID）")
     private Long id;
 
-    @TableField(value = "workspace_id")
-    @Schema(description = "工作域ID")
-    private Long workspaceId;
-
     @TableField(value = "name")
     @Schema(description = "项目名称")
     private String name;

@@ -26,10 +26,6 @@ public class ApplicationInfo extends BaseEntity {
     @Schema(description = "应用ID（雪花ID）")
     private Long id;
 
-    @TableField(value = "project_id")
-    @Schema(description = "项目ID")
-    private Long projectId;
-
     @TableField(value = "name")
     @Schema(description = "应用名称")
     private String name;

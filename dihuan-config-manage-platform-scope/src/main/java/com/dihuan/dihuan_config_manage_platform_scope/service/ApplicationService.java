@@ -19,7 +19,11 @@ public interface ApplicationService {
 
     ApplicationVo getApplicationInfo(Long applicationId);
 
-    PageResult<ApplicationVo> pageApplications(long current, long size, Long projectId);
+    /**
+     * @param projectId 非空时仅该项目下应用；为空时当前用户参与的全部应用
+     * @param name      非空时按应用名称模糊匹配
+     */
+    PageResult<ApplicationVo> pageApplications(long current, long size, Long projectId, String name);
 
     void inviteMember(InviteApplicationMemberDto dto);
 

@@ -19,7 +19,11 @@ public interface ProjectService {
 
     ProjectVo getProjectInfo(Long projectId);
 
-    PageResult<ProjectVo> pageProjectInfos(long current, long size, Long workspaceId);
+    /**
+     * @param workspaceId 非空时仅该工作域下项目；为空时当前用户参与的全部项目
+     * @param name          非空时按项目名称模糊匹配
+     */
+    PageResult<ProjectVo> pageProjectInfos(long current, long size, Long workspaceId, String name);
 
     void inviteMember(InviteProjectMemberDto dto);
 
