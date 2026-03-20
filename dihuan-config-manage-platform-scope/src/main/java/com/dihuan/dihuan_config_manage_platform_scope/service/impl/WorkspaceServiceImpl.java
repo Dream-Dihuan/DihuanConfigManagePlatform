@@ -18,6 +18,7 @@ import com.dihuan.dihuan_config_manage_platform_scope.mapper.ScopeMemberPermissi
 import com.dihuan.dihuan_config_manage_platform_scope.mapper.ScopeMembershipMapper;
 import com.dihuan.dihuan_config_manage_platform_scope.mapper.ScopePermissionItemInfoMapper;
 import com.dihuan.dihuan_config_manage_platform_scope.mapper.WorkspaceMapper;
+import com.dihuan.dihuan_config_manage_platform_scope.service.ResourceRelationService;
 import com.dihuan.dihuan_config_manage_platform_scope.service.WorkspaceService;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -47,6 +48,9 @@ public class WorkspaceServiceImpl extends ServiceImpl<WorkspaceMapper, Workspace
 
     @Autowired
     private ScopePermissionItemInfoMapper permissionItemMapper;
+
+    @Autowired
+    private ResourceRelationService resourceRelationService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -120,6 +124,7 @@ public class WorkspaceServiceImpl extends ServiceImpl<WorkspaceMapper, Workspace
         }
         assertCreator(existing, currentUserId());
         deleteScopeRelations(workspaceId);
+        resourceRelationService.removeEdgesForWorkspace(workspaceId);
         removeById(workspaceId);
     }
 
@@ -140,7 +145,7 @@ public class WorkspaceServiceImpl extends ServiceImpl<WorkspaceMapper, Workspace
     }
 
     @Override
-    public PageResult<WorkspaceVo> pageWorkspaceInfos(long current, long size) {
+    public PageResult<WorkspaceVo> pageWorkspaceInfos(long current, long size, String name) {
         if (current < 1) {
             throw new DihuanException(ResultCodeEnum.DATA_EMPTY, "页码必须大于等于 1");
         }
@@ -149,7 +154,7 @@ public class WorkspaceServiceImpl extends ServiceImpl<WorkspaceMapper, Workspace
         }
         Long userId = currentUserId();
         Page<WorkspaceInfo> page = new Page<>(current, size);
-        var result = baseMapper.selectPageByMemberUserId(page, userId);
+        var result = baseMapper.selectPageByMemberUserId(page, userId, name);
         List<WorkspaceVo> records = result.getRecords().stream().map(this::toVo).collect(Collectors.toList());
         return PageResult.<WorkspaceVo>builder()
                 .current(result.getCurrent())

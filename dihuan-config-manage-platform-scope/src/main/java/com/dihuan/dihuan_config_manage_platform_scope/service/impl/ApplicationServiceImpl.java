@@ -12,6 +12,7 @@ import com.dihuan.dihuan_config_manage_platform_model.entity.scope.ProjectInfo;
 import com.dihuan.dihuan_config_manage_platform_model.entity.scope.ScopeMemberPermissionCollectionInfo;
 import com.dihuan.dihuan_config_manage_platform_model.entity.scope.ScopeMembership;
 import com.dihuan.dihuan_config_manage_platform_model.entity.scope.ScopePermissionItemInfo;
+import com.dihuan.dihuan_config_manage_platform_model.enums.relation.ResourceKindEnum;
 import com.dihuan.dihuan_config_manage_platform_model.enums.scope.ScopeTypeEnum;
 import com.dihuan.dihuan_config_manage_platform_model.vo.application.ApplicationVo;
 import com.dihuan.dihuan_config_manage_platform_model.vo.common.PageResult;
@@ -21,6 +22,7 @@ import com.dihuan.dihuan_config_manage_platform_scope.mapper.ScopeMemberPermissi
 import com.dihuan.dihuan_config_manage_platform_scope.mapper.ScopeMembershipMapper;
 import com.dihuan.dihuan_config_manage_platform_scope.mapper.ScopePermissionItemInfoMapper;
 import com.dihuan.dihuan_config_manage_platform_scope.service.ApplicationService;
+import com.dihuan.dihuan_config_manage_platform_scope.service.ResourceRelationService;
 import com.dihuan.dihuan_config_manage_platform_scope.support.ProjectPermissionHelper;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -57,6 +59,9 @@ public class ApplicationServiceImpl extends ServiceImpl<ApplicationMapper, Appli
     @Autowired
     private ProjectPermissionHelper projectPermissionHelper;
 
+    @Autowired
+    private ResourceRelationService resourceRelationService;
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public ApplicationVo createApplication(CreateApplicationDto dto) {
@@ -72,7 +77,6 @@ public class ApplicationServiceImpl extends ServiceImpl<ApplicationMapper, Appli
             throw new DihuanException(ResultCodeEnum.PROJECT_FEATURE_NO_PERMISSION, "您无权在此项目下创建应用（项目创建者默认拥有全部项目权限；其他成员需具备 project.application.create）");
         }
         ApplicationInfo application = ApplicationInfo.builder()
-                .projectId(dto.getProjectId())
                 .name(dto.getName().trim())
                 .description(StringUtils.hasText(dto.getDescription()) ? dto.getDescription().trim() : null)
                 .announcement(StringUtils.hasText(dto.getAnnouncement()) ? dto.getAnnouncement().trim() : null)
@@ -80,6 +84,8 @@ public class ApplicationServiceImpl extends ServiceImpl<ApplicationMapper, Appli
                 .createId(userId)
                 .build();
         save(application);
+        resourceRelationService.linkParentChild(
+                dto.getProjectId(), ResourceKindEnum.PROJECT, application.getId(), ResourceKindEnum.APPLICATION);
         insertApplicationMembership(application.getId(), userId);
         seedDefaultPermissionsForUser(application.getId(), userId);
         return toVo(application);
@@ -135,6 +141,7 @@ public class ApplicationServiceImpl extends ServiceImpl<ApplicationMapper, Appli
         }
         assertApplicationOwner(existing, currentUserId());
         deleteApplicationScopeRelations(applicationId);
+        resourceRelationService.removeEdgesForApplication(applicationId);
         removeById(applicationId);
     }
 
@@ -155,7 +162,7 @@ public class ApplicationServiceImpl extends ServiceImpl<ApplicationMapper, Appli
     }
 
     @Override
-    public PageResult<ApplicationVo> pageApplications(long current, long size, Long projectId) {
+    public PageResult<ApplicationVo> pageApplications(long current, long size, Long projectId, String name) {
         if (current < 1) {
             throw new DihuanException(ResultCodeEnum.DATA_EMPTY, "页码必须大于等于 1");
         }
@@ -173,7 +180,7 @@ public class ApplicationServiceImpl extends ServiceImpl<ApplicationMapper, Appli
             }
         }
         Page<ApplicationInfo> page = new Page<>(current, size);
-        var result = baseMapper.selectPageByMemberUserId(page, userId, projectId);
+        var result = baseMapper.selectPageByMemberUserId(page, userId, projectId, name);
         List<ApplicationVo> records = result.getRecords().stream().map(this::toVo).collect(Collectors.toList());
         return PageResult.<ApplicationVo>builder()
                 .current(result.getCurrent())
@@ -369,6 +376,7 @@ public class ApplicationServiceImpl extends ServiceImpl<ApplicationMapper, Appli
     private ApplicationVo toVo(ApplicationInfo a) {
         ApplicationVo vo = new ApplicationVo();
         BeanUtils.copyProperties(a, vo);
+        vo.setProjectId(resourceRelationService.findProjectIdForApplication(a.getId()));
         return vo;
     }
 

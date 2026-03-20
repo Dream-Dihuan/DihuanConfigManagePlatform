@@ -53,12 +53,4 @@ public class ConfigurationInfo extends BaseEntity {
     @TableField(value = "creator_id")
     @Schema(description = "配置创建者ID")
     private Long creatorId;
-
-    @TableField(value = "scope_id")
-    @Schema(description = "群组ID")
-    private Long scopeId;
-
-    @TableField(value = "scope_type")
-    @Schema(description = "群组类型（1-workspace/2-project/3-application）")
-    private Integer scopeType;
 }

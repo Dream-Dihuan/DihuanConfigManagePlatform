@@ -81,10 +81,26 @@ CREATE TABLE IF NOT EXISTS `scope_permission_item_info` (
 	UNIQUE KEY `uk_id` (`id`) USING BTREE COMMENT 'id唯一索引'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- project_info
+-- resource_relation（资源归属：所属端 parent — 拥有端 child；类型 1-工作域/2-项目/3-应用/4-配置/5-插件/6-其他）
+CREATE TABLE IF NOT EXISTS `resource_relation` (
+	`id` BIGINT NOT NULL COMMENT '关系ID（雪花ID）',
+	`parent_id` BIGINT NOT NULL COMMENT '所属端资源ID',
+	`parent_type` INT NOT NULL COMMENT '所属端类型（1-工作域/2-项目/3-应用/4-配置/5-插件/6-其他）',
+	`child_id` BIGINT NOT NULL COMMENT '拥有端资源ID',
+	`child_type` INT NOT NULL COMMENT '拥有端类型（同上）',
+	`create_time` datetime NOT NULL COMMENT '创建时间',
+	`update_time` datetime NOT NULL COMMENT '更新时间',
+	`is_delete` tinyint(1) unsigned NOT NULL DEFAULT '0' COMMENT '是否删除（0-正常/1-已删除）',
+	PRIMARY KEY (`id`),
+	UNIQUE KEY `uk_id` (`id`) USING BTREE COMMENT 'id唯一索引',
+	UNIQUE KEY `uk_parent_child_alive` (`parent_id`, `parent_type`, `child_id`, `child_type`, `is_delete`) USING BTREE COMMENT '同删除状态下父子边唯一',
+	KEY `idx_parent` (`parent_type`, `parent_id`),
+	KEY `idx_child` (`child_type`, `child_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- project_info（归属工作域见 resource_relation：parent=工作域, child=项目）
 CREATE TABLE IF NOT EXISTS `project_info` (
 	`id` BIGINT NOT NULL COMMENT '项目ID（雪花ID）',
-	`workspace_id` BIGINT NOT NULL COMMENT '工作域ID',
 	`name` VARCHAR(50) NOT NULL COMMENT '项目名称',
 	`description` VARCHAR(255) DEFAULT NULL COMMENT '项目描述',
 	`announcement` TEXT COMMENT '项目公告',
@@ -97,10 +113,9 @@ CREATE TABLE IF NOT EXISTS `project_info` (
 	UNIQUE KEY `uk_id` (`id`) USING BTREE COMMENT 'id唯一索引'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- application_info
+-- application_info（归属项目见 resource_relation：parent=项目, child=应用）
 CREATE TABLE IF NOT EXISTS `application_info` (
 	`id` BIGINT NOT NULL COMMENT '应用ID（雪花ID）',
-	`project_id` BIGINT NOT NULL COMMENT '项目ID',
 	`name` VARCHAR(50) NOT NULL COMMENT '应用名称',
 	`description` VARCHAR(255) DEFAULT NULL COMMENT '应用描述',
 	`announcement` TEXT COMMENT '应用公告',
@@ -141,7 +156,7 @@ INSERT INTO `scope_permission_item_info` (`id`, `scope_type`, `name`, `code`, `d
 SELECT 1988880000000000024, 2, '删除应用', 'project.application.delete', '删除项目下应用', NOW(), NOW(), 0 FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM `scope_permission_item_info` i WHERE i.`code` = 'project.application.delete' AND i.`scope_type` = 2 AND i.`is_delete` = 0 LIMIT 1);
 
--- configuration_info（配置主表，id 雪花由应用生成；无外键）
+-- configuration_info（配置主表；挂载 workspace/project/application 见 resource_relation：parent 为群组，child_type=4 配置）
 CREATE TABLE IF NOT EXISTS `configuration_info` (
 	`id` BIGINT NOT NULL COMMENT '配置ID（雪花ID）',
 	`name` VARCHAR(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '配置名称',
@@ -151,8 +166,6 @@ CREATE TABLE IF NOT EXISTS `configuration_info` (
 	`content` TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '配置内容',
 	`environment` INT NOT NULL DEFAULT 0 COMMENT '配置环境（0-默认/1-开发环境/2-测试环境/3-生产环境）',
 	`creator_id` BIGINT NOT NULL COMMENT '配置创建者ID',
-	`scope_id` BIGINT NOT NULL COMMENT '群组ID',
-	`scope_type` INT NOT NULL COMMENT '群组类型（1-workspace/2-project/3-application）',
 	`create_time` datetime NOT NULL COMMENT '创建时间',
 	`update_time` datetime NOT NULL COMMENT '更新时间',
 	`is_delete` tinyint(1) unsigned NOT NULL DEFAULT '0' COMMENT '是否删除（0-正常/1-已删除）',

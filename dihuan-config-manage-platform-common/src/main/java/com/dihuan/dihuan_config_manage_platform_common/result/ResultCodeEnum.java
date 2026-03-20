@@ -84,7 +84,13 @@ public enum ResultCodeEnum {
     APPLICATION_NOT_FOUND(446, "应用不存在"),
     APPLICATION_NO_PERMISSION(447, "只有应用创建者可以执行该操作"),
     NOT_APPLICATION_MEMBER(448, "您不是该应用的成员"),
-    CANNOT_KICK_APPLICATION_OWNER(449, "不能将应用创建者移出应用");
+    CANNOT_KICK_APPLICATION_OWNER(449, "不能将应用创建者移出应用"),
+
+    // ========== 资源树 / ResourceKind (456-465) ==========
+    /** 种类编码非 1～6，或详情接口 resourceType 为空、0 */
+    RESOURCE_KIND_CODE_INVALID(456, "资源种类编码无效：parentType 不得为 0；有效值为 1-6。子项查询中 childType 可为 0 或省略表示不限定子类型"),
+    /** parentId 非虚拟根且在库中找不到对应工作域/项目/应用 */
+    RESOURCE_PARENT_ENTITY_NOT_FOUND(457, "parentId 对应资源不存在，无法列出子项");
 
 
     // 状态码

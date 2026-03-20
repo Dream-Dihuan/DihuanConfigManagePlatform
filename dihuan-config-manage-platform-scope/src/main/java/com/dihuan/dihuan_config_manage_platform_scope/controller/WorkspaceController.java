@@ -2,11 +2,9 @@ package com.dihuan.dihuan_config_manage_platform_scope.controller;
 
 import com.dihuan.dihuan_config_manage_platform_common.result.Result;
 import com.dihuan.dihuan_config_manage_platform_model.dto.workspace.*;
-import com.dihuan.dihuan_config_manage_platform_model.vo.common.PageResult;
 import com.dihuan.dihuan_config_manage_platform_model.vo.workspace.WorkspaceVo;
 import com.dihuan.dihuan_config_manage_platform_scope.service.WorkspaceService;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -82,20 +80,4 @@ public class WorkspaceController {
         return Result.success(workspaceService.updateWorkspace(dto));
     }
 
-    @GetMapping("/info")
-    @Operation(summary = "工作域详情", description = "仅成员可见")
-    public Result<WorkspaceVo> getWorkspaceInfo(
-            @Parameter(description = "工作域ID", required = true) @RequestParam Long workspaceId) {
-        logger.info("【工作域详情】workspaceId: {}", workspaceId);
-        return Result.success(workspaceService.getWorkspaceInfo(workspaceId));
-    }
-
-    @GetMapping("/info/page")
-    @Operation(summary = "分页列出我的工作域", description = "仅包含当前用户为有效成员且工作域未删除的记录")
-    public Result<PageResult<WorkspaceVo>> pageWorkspaceInfos(
-            @Parameter(description = "当前页，从 1 开始", required = true) @RequestParam long current,
-            @Parameter(description = "每页条数，最大 100", required = true) @RequestParam long size) {
-        logger.info("【工作域分页】current={}, size={}", current, size);
-        return Result.success(workspaceService.pageWorkspaceInfos(current, size));
-    }
 }

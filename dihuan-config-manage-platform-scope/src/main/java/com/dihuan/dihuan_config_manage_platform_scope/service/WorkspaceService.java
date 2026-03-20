@@ -32,9 +32,9 @@ public interface WorkspaceService {
     WorkspaceVo getWorkspaceInfo(Long workspaceId);
 
     /**
-     * 分页：当前用户作为成员的工作域
+     * 分页：当前用户作为成员的工作域；{@code name} 非空时按名称模糊匹配
      */
-    PageResult<WorkspaceVo> pageWorkspaceInfos(long current, long size);
+    PageResult<WorkspaceVo> pageWorkspaceInfos(long current, long size, String name);
 
     /**
      * 邀请成员（仅创建者）

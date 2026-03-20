@@ -8,7 +8,8 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 
 /**
- * 群组/权限作用域类型（与库中 scope_type 整型一致：1-workspace / 2-project / 3-application）
+ * 群组/权限作用域类型（与库中 scope_type 整型一致：1-workspace / 2-project / 3-application）。
+ * 编码与 {@link com.dihuan.dihuan_config_manage_platform_model.enums.relation.ResourceKindEnum} 前三项一致，便于与 resource_relation 对照。
  *
  * @author 迪幻
  */

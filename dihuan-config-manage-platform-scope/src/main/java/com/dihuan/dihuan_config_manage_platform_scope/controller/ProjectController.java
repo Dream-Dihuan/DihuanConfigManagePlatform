@@ -2,11 +2,9 @@ package com.dihuan.dihuan_config_manage_platform_scope.controller;
 
 import com.dihuan.dihuan_config_manage_platform_common.result.Result;
 import com.dihuan.dihuan_config_manage_platform_model.dto.project.*;
-import com.dihuan.dihuan_config_manage_platform_model.vo.common.PageResult;
 import com.dihuan.dihuan_config_manage_platform_model.vo.project.ProjectVo;
 import com.dihuan.dihuan_config_manage_platform_scope.service.ProjectService;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -80,23 +78,5 @@ public class ProjectController {
     public Result<ProjectVo> updateProjectInfo(@RequestBody UpdateProjectDto dto) {
         logger.info("【更新项目】{}", dto);
         return Result.success(projectService.updateProject(dto));
-    }
-
-    @GetMapping("/info")
-    @Operation(summary = "项目详情", description = "仅项目成员可见")
-    public Result<ProjectVo> getProjectInfo(
-            @Parameter(description = "项目ID", required = true) @RequestParam Long projectId) {
-        logger.info("【项目详情】projectId: {}", projectId);
-        return Result.success(projectService.getProjectInfo(projectId));
-    }
-
-    @GetMapping("/info/page")
-    @Operation(summary = "分页列出我参与的项目", description = "未传 workspaceId：返回当前用户作为成员的全部项目。传入 workspaceId 时：工作域创建者默认可浏览；其他成员须具备 workspace.project.view")
-    public Result<PageResult<ProjectVo>> pageProjectInfos(
-            @Parameter(description = "当前页，从 1 开始", required = true) @RequestParam long current,
-            @Parameter(description = "每页条数，最大 100", required = true) @RequestParam long size,
-            @Parameter(description = "可选，所属工作域ID") @RequestParam(required = false) Long workspaceId) {
-        logger.info("【项目分页】current={}, size={}, workspaceId={}", current, size, workspaceId);
-        return Result.success(projectService.pageProjectInfos(current, size, workspaceId));
     }
 }
