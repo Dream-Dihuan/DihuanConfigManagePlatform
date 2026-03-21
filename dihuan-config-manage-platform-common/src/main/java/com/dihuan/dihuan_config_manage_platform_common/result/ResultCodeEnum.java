@@ -94,7 +94,10 @@ public enum ResultCodeEnum {
     /** 项目只能从属于工作域、应用只能从属于项目等 */
     RESOURCE_RELATION_PARENT_CHILD_MISMATCH(458, "资源父子关系不合法"),
     FOLDER_NOT_FOUND(459, "文件夹不存在"),
-    FOLDER_NO_PERMISSION(460, "无权操作该文件夹（仅创建者可更新/删除；在文件夹下新建子项须为文件夹创建者）");
+    FOLDER_NO_PERMISSION(460, "无权操作该文件夹（仅创建者可更新/删除；在文件夹下新建子项须为文件夹创建者）"),
+
+    // ========== 配置管理 (461-465) ==========
+    CONFIGURATION_NOT_FOUND(461, "配置不存在");
 
 
     // 状态码
