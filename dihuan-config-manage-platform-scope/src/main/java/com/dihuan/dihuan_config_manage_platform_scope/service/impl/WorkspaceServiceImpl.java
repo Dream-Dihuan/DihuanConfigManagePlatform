@@ -11,7 +11,9 @@ import com.dihuan.dihuan_config_manage_platform_model.entity.scope.ScopeMemberPe
 import com.dihuan.dihuan_config_manage_platform_model.entity.scope.ScopeMembership;
 import com.dihuan.dihuan_config_manage_platform_model.entity.scope.ScopePermissionItemInfo;
 import com.dihuan.dihuan_config_manage_platform_model.entity.scope.WorkspaceInfo;
+import com.dihuan.dihuan_config_manage_platform_model.enums.scope.ConfigPermissionCode;
 import com.dihuan.dihuan_config_manage_platform_model.enums.scope.ScopeTypeEnum;
+import com.dihuan.dihuan_config_manage_platform_model.enums.scope.WorkspacePermissionCode;
 import com.dihuan.dihuan_config_manage_platform_model.vo.common.PageResult;
 import com.dihuan.dihuan_config_manage_platform_model.vo.workspace.WorkspaceVo;
 import com.dihuan.dihuan_config_manage_platform_scope.mapper.ScopeMemberPermissionCollectionInfoMapper;
@@ -275,7 +277,15 @@ public class WorkspaceServiceImpl extends ServiceImpl<WorkspaceMapper, Workspace
     private void seedDefaultPermissionsForUser(Long workspaceId, Long userId) {
         List<ScopePermissionItemInfo> items = permissionItemMapper.selectList(
                 Wrappers.lambdaQuery(ScopePermissionItemInfo.class)
-                        .eq(ScopePermissionItemInfo::getScopeType, ScopeTypeEnum.WORKSPACE));
+                        .in(ScopePermissionItemInfo::getCode,
+                                WorkspacePermissionCode.PROJECT_VIEW.getCode(),
+                                WorkspacePermissionCode.PROJECT_CREATE.getCode(),
+                                WorkspacePermissionCode.PROJECT_UPDATE.getCode(),
+                                WorkspacePermissionCode.PROJECT_DELETE.getCode(),
+                                ConfigPermissionCode.VIEW.getCode(),
+                                ConfigPermissionCode.CREATE.getCode(),
+                                ConfigPermissionCode.UPDATE.getCode(),
+                                ConfigPermissionCode.DELETE.getCode()));
         for (ScopePermissionItemInfo item : items) {
             upsertMemberPermission(workspaceId, userId, item.getId(), "");
         }

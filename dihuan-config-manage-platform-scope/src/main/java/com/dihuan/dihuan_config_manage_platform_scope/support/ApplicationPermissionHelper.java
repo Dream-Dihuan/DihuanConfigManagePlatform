@@ -5,6 +5,7 @@ import com.dihuan.dihuan_config_manage_platform_model.entity.scope.ApplicationIn
 import com.dihuan.dihuan_config_manage_platform_model.entity.scope.ScopeMemberPermissionCollectionInfo;
 import com.dihuan.dihuan_config_manage_platform_model.entity.scope.ScopeMembership;
 import com.dihuan.dihuan_config_manage_platform_model.entity.scope.ScopePermissionItemInfo;
+import com.dihuan.dihuan_config_manage_platform_model.enums.scope.PermissionItemTypeEnum;
 import com.dihuan.dihuan_config_manage_platform_model.enums.scope.ScopeTypeEnum;
 import com.dihuan.dihuan_config_manage_platform_scope.mapper.ApplicationMapper;
 import com.dihuan.dihuan_config_manage_platform_scope.mapper.ScopeMemberPermissionCollectionInfoMapper;
@@ -64,7 +65,7 @@ public class ApplicationPermissionHelper {
         }
         ScopePermissionItemInfo item = permissionItemMapper.selectOne(
                 Wrappers.lambdaQuery(ScopePermissionItemInfo.class)
-                        .eq(ScopePermissionItemInfo::getScopeType, ScopeTypeEnum.APPLICATION)
+                        .eq(ScopePermissionItemInfo::getItemType, PermissionItemTypeEnum.CONFIG)
                         .eq(ScopePermissionItemInfo::getCode, permissionCode.trim()));
         if (item == null) {
             return false;

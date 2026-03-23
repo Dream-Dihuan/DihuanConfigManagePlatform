@@ -3,7 +3,7 @@ package com.dihuan.dihuan_config_manage_platform_model.enums.scope;
 import lombok.Getter;
 
 /**
- * 项目维度权限项代码，与表 {@code scope_permission_item_info.code}（且 {@code scope_type=project}）对应。
+ * 项目场景使用的权限项代码（权限项对象类型为应用，见 {@code item_type=application}）。
  * <p>
  * 非项目创建者：由 {@code scope_member_permission_collection_info} 判定；项目创建者默认拥有全部（见 {@code ProjectPermissionHelper}）。
  */

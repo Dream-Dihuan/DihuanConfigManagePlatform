@@ -13,6 +13,7 @@ import com.dihuan.dihuan_config_manage_platform_model.entity.scope.ScopeMemberPe
 import com.dihuan.dihuan_config_manage_platform_model.entity.scope.ScopeMembership;
 import com.dihuan.dihuan_config_manage_platform_model.entity.scope.ScopePermissionItemInfo;
 import com.dihuan.dihuan_config_manage_platform_model.enums.relation.ResourceKindEnum;
+import com.dihuan.dihuan_config_manage_platform_model.enums.scope.ConfigPermissionCode;
 import com.dihuan.dihuan_config_manage_platform_model.enums.scope.ScopeTypeEnum;
 import com.dihuan.dihuan_config_manage_platform_model.vo.application.ApplicationVo;
 import com.dihuan.dihuan_config_manage_platform_model.vo.common.PageResult;
@@ -301,7 +302,11 @@ public class ApplicationServiceImpl extends ServiceImpl<ApplicationMapper, Appli
     private void seedDefaultPermissionsForUser(Long applicationId, Long userId) {
         List<ScopePermissionItemInfo> items = permissionItemMapper.selectList(
                 Wrappers.lambdaQuery(ScopePermissionItemInfo.class)
-                        .eq(ScopePermissionItemInfo::getScopeType, ScopeTypeEnum.APPLICATION));
+                        .in(ScopePermissionItemInfo::getCode,
+                                ConfigPermissionCode.VIEW.getCode(),
+                                ConfigPermissionCode.CREATE.getCode(),
+                                ConfigPermissionCode.UPDATE.getCode(),
+                                ConfigPermissionCode.DELETE.getCode()));
         for (ScopePermissionItemInfo item : items) {
             upsertMemberPermission(applicationId, userId, item.getId(), "");
         }

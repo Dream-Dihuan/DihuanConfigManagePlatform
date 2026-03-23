@@ -5,7 +5,7 @@ import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.dihuan.dihuan_config_manage_platform_model.entity.BaseEntity;
-import com.dihuan.dihuan_config_manage_platform_model.enums.scope.ScopeTypeEnum;
+import com.dihuan.dihuan_config_manage_platform_model.enums.scope.PermissionItemTypeEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 
@@ -27,9 +27,9 @@ public class ScopePermissionItemInfo extends BaseEntity {
     @Schema(description = "权限单元ID（雪花ID）")
     private Long id;
 
-    @TableField(value = "scope_type")
-    @Schema(description = "群组类型（1-workspace/2-project/3-application）")
-    private ScopeTypeEnum scopeType;
+    @TableField(value = "item_type")
+    @Schema(description = "权限对象类型（1-workspace/2-project/3-application/4-config）")
+    private PermissionItemTypeEnum itemType;
 
     @TableField(value = "name")
     @Schema(description = "权限名称")

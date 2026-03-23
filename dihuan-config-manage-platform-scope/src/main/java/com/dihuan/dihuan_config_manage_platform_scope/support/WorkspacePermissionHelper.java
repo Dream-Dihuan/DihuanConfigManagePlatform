@@ -5,6 +5,7 @@ import com.dihuan.dihuan_config_manage_platform_model.entity.scope.ScopeMemberPe
 import com.dihuan.dihuan_config_manage_platform_model.entity.scope.ScopeMembership;
 import com.dihuan.dihuan_config_manage_platform_model.entity.scope.ScopePermissionItemInfo;
 import com.dihuan.dihuan_config_manage_platform_model.entity.scope.WorkspaceInfo;
+import com.dihuan.dihuan_config_manage_platform_model.enums.scope.PermissionItemTypeEnum;
 import com.dihuan.dihuan_config_manage_platform_model.enums.scope.ScopeTypeEnum;
 import com.dihuan.dihuan_config_manage_platform_model.enums.scope.WorkspacePermissionCode;
 import com.dihuan.dihuan_config_manage_platform_scope.mapper.ScopeMemberPermissionCollectionInfoMapper;
@@ -66,7 +67,7 @@ public class WorkspacePermissionHelper {
         }
         ScopePermissionItemInfo item = permissionItemMapper.selectOne(
                 Wrappers.lambdaQuery(ScopePermissionItemInfo.class)
-                        .eq(ScopePermissionItemInfo::getScopeType, ScopeTypeEnum.WORKSPACE)
+                        .eq(ScopePermissionItemInfo::getItemType, PermissionItemTypeEnum.PROJECT)
                         .eq(ScopePermissionItemInfo::getCode, permissionCode.trim()));
         if (item == null) {
             return false;

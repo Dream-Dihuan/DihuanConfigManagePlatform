@@ -13,6 +13,8 @@ import com.dihuan.dihuan_config_manage_platform_model.entity.scope.ScopeMembersh
 import com.dihuan.dihuan_config_manage_platform_model.entity.scope.ScopePermissionItemInfo;
 import com.dihuan.dihuan_config_manage_platform_model.entity.scope.WorkspaceInfo;
 import com.dihuan.dihuan_config_manage_platform_model.enums.relation.ResourceKindEnum;
+import com.dihuan.dihuan_config_manage_platform_model.enums.scope.ConfigPermissionCode;
+import com.dihuan.dihuan_config_manage_platform_model.enums.scope.ProjectPermissionCode;
 import com.dihuan.dihuan_config_manage_platform_model.enums.scope.ScopeTypeEnum;
 import com.dihuan.dihuan_config_manage_platform_model.vo.common.PageResult;
 import com.dihuan.dihuan_config_manage_platform_model.vo.project.ProjectVo;
@@ -301,7 +303,15 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, ProjectInfo> 
     private void seedDefaultPermissionsForUser(Long projectId, Long userId) {
         List<ScopePermissionItemInfo> items = permissionItemMapper.selectList(
                 Wrappers.lambdaQuery(ScopePermissionItemInfo.class)
-                        .eq(ScopePermissionItemInfo::getScopeType, ScopeTypeEnum.PROJECT));
+                        .in(ScopePermissionItemInfo::getCode,
+                                ProjectPermissionCode.APPLICATION_VIEW.getCode(),
+                                ProjectPermissionCode.APPLICATION_CREATE.getCode(),
+                                ProjectPermissionCode.APPLICATION_UPDATE.getCode(),
+                                ProjectPermissionCode.APPLICATION_DELETE.getCode(),
+                                ConfigPermissionCode.VIEW.getCode(),
+                                ConfigPermissionCode.CREATE.getCode(),
+                                ConfigPermissionCode.UPDATE.getCode(),
+                                ConfigPermissionCode.DELETE.getCode()));
         for (ScopePermissionItemInfo item : items) {
             upsertMemberPermission(projectId, userId, item.getId(), "");
         }
