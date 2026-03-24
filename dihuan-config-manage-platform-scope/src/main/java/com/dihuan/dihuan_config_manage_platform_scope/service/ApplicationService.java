@@ -28,8 +28,4 @@ public interface ApplicationService {
     void inviteMember(InviteApplicationMemberDto dto);
 
     void removeMember(RemoveApplicationMemberDto dto);
-
-    void addMemberPermission(AddApplicationMemberPermissionDto dto);
-
-    void removeMemberPermission(RemoveApplicationMemberPermissionDto dto);
 }

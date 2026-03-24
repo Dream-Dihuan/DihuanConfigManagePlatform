@@ -22,7 +22,7 @@ public interface WorkspaceService {
     WorkspaceVo updateWorkspace(UpdateWorkspaceDto dto);
 
     /**
-     * 解散工作域（仅创建者）；逻辑删除工作域及其成员关系、成员权限行
+     * 解散工作域（仅创建者）；逻辑删除工作域及其成员关系
      */
     void dismissWorkspace(Long workspaceId);
 
@@ -45,14 +45,4 @@ public interface WorkspaceService {
      * 踢出成员（仅创建者）
      */
     void removeMember(RemoveWorkspaceMemberDto dto);
-
-    /**
-     * 为成员添加/更新权限项（仅创建者）
-     */
-    void addMemberPermission(AddWorkspaceMemberPermissionDto dto);
-
-    /**
-     * 移除成员权限项（仅创建者）；不存在则幂等成功
-     */
-    void removeMemberPermission(RemoveWorkspaceMemberPermissionDto dto);
 }

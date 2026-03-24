@@ -28,8 +28,4 @@ public interface ProjectService {
     void inviteMember(InviteProjectMemberDto dto);
 
     void removeMember(RemoveProjectMemberDto dto);
-
-    void addMemberPermission(AddProjectMemberPermissionDto dto);
-
-    void removeMemberPermission(RemoveProjectMemberPermissionDto dto);
 }

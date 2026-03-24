@@ -182,7 +182,6 @@
         <artifactId>dihuan-config-manage-platform-model</artifactId>
         <version>${dihuan.lib.version}</version>
       </dependency>
-
       <!-- common/model 遗留单测使用 JUnit 3 -->
       <dependency>
         <groupId>junit</groupId>

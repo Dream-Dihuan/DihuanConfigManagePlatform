@@ -9,20 +9,16 @@ import com.dihuan.dihuan_config_manage_platform_common.result.ResultCodeEnum;
 import com.dihuan.dihuan_config_manage_platform_model.dto.application.*;
 import com.dihuan.dihuan_config_manage_platform_model.entity.scope.ApplicationInfo;
 import com.dihuan.dihuan_config_manage_platform_model.entity.scope.ProjectInfo;
-import com.dihuan.dihuan_config_manage_platform_model.entity.scope.ScopeMemberPermissionCollectionInfo;
 import com.dihuan.dihuan_config_manage_platform_model.entity.scope.ScopeMembership;
 import com.dihuan.dihuan_config_manage_platform_model.enums.relation.ResourceKindEnum;
 import com.dihuan.dihuan_config_manage_platform_model.enums.scope.ScopeTypeEnum;
-import com.dihuan.dihuan_config_manage_platform_model.permission.PermissionItemInfoEnum;
 import com.dihuan.dihuan_config_manage_platform_model.vo.application.ApplicationVo;
 import com.dihuan.dihuan_config_manage_platform_model.vo.common.PageResult;
 import com.dihuan.dihuan_config_manage_platform_scope.mapper.ApplicationMapper;
 import com.dihuan.dihuan_config_manage_platform_scope.mapper.ProjectMapper;
-import com.dihuan.dihuan_config_manage_platform_scope.mapper.ScopeMemberPermissionCollectionInfoMapper;
 import com.dihuan.dihuan_config_manage_platform_scope.mapper.ScopeMembershipMapper;
 import com.dihuan.dihuan_config_manage_platform_scope.service.ApplicationService;
 import com.dihuan.dihuan_config_manage_platform_scope.service.ResourceRelationService;
-import com.dihuan.dihuan_config_manage_platform_scope.utils.PermissionUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -47,9 +43,6 @@ public class ApplicationServiceImpl extends ServiceImpl<ApplicationMapper, Appli
     private ScopeMembershipMapper scopeMembershipMapper;
 
     @Autowired
-    private ScopeMemberPermissionCollectionInfoMapper permissionCollectionMapper;
-
-    @Autowired
     private ProjectMapper projectMapper;
 
     @Autowired
@@ -66,9 +59,8 @@ public class ApplicationServiceImpl extends ServiceImpl<ApplicationMapper, Appli
             throw new DihuanException(ResultCodeEnum.PROJECT_NOT_FOUND);
         }
         Long userId = currentUserId();
-        if (!PermissionUtils.hasPermission(userId, project.getId(), ScopeTypeEnum.PROJECT,
-                PermissionItemInfoEnum.PROJECT_CREATE_OBJECT)) {
-            throw new DihuanException(ResultCodeEnum.PROJECT_FEATURE_NO_PERMISSION, "您无权在此项目下创建应用（项目创建者默认拥有全部项目权限；其他成员需具备权限编码 15，PROJECT_CREATE_OBJECT）");
+        if (!isActiveProjectMember(project.getId(), userId)) {
+            throw new DihuanException(ResultCodeEnum.NOT_PROJECT_MEMBER);
         }
         ApplicationInfo application = ApplicationInfo.builder()
                 .name(dto.getName().trim())
@@ -81,7 +73,6 @@ public class ApplicationServiceImpl extends ServiceImpl<ApplicationMapper, Appli
         resourceRelationService.linkParentChild(
                 dto.getProjectId(), ScopeTypeEnum.PROJECT, application.getId(), ResourceKindEnum.APPLICATION);
         insertApplicationMembership(application.getId(), userId);
-        seedDefaultPermissionsForUser(application.getId(), userId);
         return toVo(application);
     }
 
@@ -134,7 +125,7 @@ public class ApplicationServiceImpl extends ServiceImpl<ApplicationMapper, Appli
             throw new DihuanException(ResultCodeEnum.APPLICATION_NOT_FOUND);
         }
         assertApplicationOwner(existing, currentUserId());
-        deleteApplicationScopeRelations(applicationId);
+        deleteApplicationScopeMemberships(applicationId);
         resourceRelationService.removeEdgesForApplication(applicationId);
         removeById(applicationId);
     }
@@ -169,9 +160,8 @@ public class ApplicationServiceImpl extends ServiceImpl<ApplicationMapper, Appli
             if (project == null) {
                 throw new DihuanException(ResultCodeEnum.PROJECT_NOT_FOUND);
             }
-            if (!PermissionUtils.hasPermission(userId, project.getId(), ScopeTypeEnum.PROJECT,
-                    PermissionItemInfoEnum.APPLICATION_VIEW)) {
-                throw new DihuanException(ResultCodeEnum.PROJECT_FEATURE_NO_PERMISSION, "您无权查看该项目下的应用列表（项目创建者默认拥有全部项目权限；其他成员需具备权限编码 21）");
+            if (!isActiveProjectMember(project.getId(), userId)) {
+                throw new DihuanException(ResultCodeEnum.NOT_PROJECT_MEMBER);
             }
         }
         Page<ApplicationInfo> page = new Page<>(current, size);
@@ -197,17 +187,6 @@ public class ApplicationServiceImpl extends ServiceImpl<ApplicationMapper, Appli
             return;
         }
         insertApplicationMembership(dto.getApplicationId(), dto.getUserId());
-        if (dto.getPermissions() != null && !dto.getPermissions().isEmpty()) {
-            for (ApplicationPermissionItemDto p : dto.getPermissions()) {
-                if (p.getPermissionCode() == null) {
-                    throw new DihuanException(ResultCodeEnum.DATA_EMPTY, "permissionCode 不能为空");
-                }
-                requireDefinedPermissionCode(p.getPermissionCode());
-                upsertMemberPermission(dto.getApplicationId(), dto.getUserId(), p.getPermissionCode(), p.getPermissionValue());
-            }
-        } else {
-            copyMemberPermissions(dto.getApplicationId(), application.getCreateId(), dto.getUserId());
-        }
     }
 
     @Override
@@ -226,63 +205,15 @@ public class ApplicationServiceImpl extends ServiceImpl<ApplicationMapper, Appli
             return;
         }
         scopeMembershipMapper.deleteById(m.getId());
-        List<ScopeMemberPermissionCollectionInfo> perms = permissionCollectionMapper.selectList(
-                Wrappers.lambdaQuery(ScopeMemberPermissionCollectionInfo.class)
-                        .eq(ScopeMemberPermissionCollectionInfo::getScopeId, dto.getApplicationId())
-                        .eq(ScopeMemberPermissionCollectionInfo::getScopeType, ScopeTypeEnum.APPLICATION)
-                        .eq(ScopeMemberPermissionCollectionInfo::getUserId, dto.getUserId()));
-        for (ScopeMemberPermissionCollectionInfo p : perms) {
-            permissionCollectionMapper.deleteById(p.getId());
-        }
     }
 
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public void addMemberPermission(AddApplicationMemberPermissionDto dto) {
-        if (dto == null || dto.getApplicationId() == null || dto.getUserId() == null || dto.getPermissionCode() == null) {
-            throw new DihuanException(ResultCodeEnum.DATA_EMPTY, "参数不完整");
-        }
-        requireDefinedPermissionCode(dto.getPermissionCode());
-        ApplicationInfo application = requireApplication(dto.getApplicationId());
-        assertApplicationOwner(application, currentUserId());
-        requireActiveApplicationMember(dto.getApplicationId(), dto.getUserId());
-        upsertMemberPermission(dto.getApplicationId(), dto.getUserId(), dto.getPermissionCode(), dto.getPermissionValue());
-    }
-
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public void removeMemberPermission(RemoveApplicationMemberPermissionDto dto) {
-        if (dto == null || dto.getApplicationId() == null || dto.getUserId() == null || dto.getPermissionCode() == null) {
-            throw new DihuanException(ResultCodeEnum.DATA_EMPTY, "参数不完整");
-        }
-        ApplicationInfo application = requireApplication(dto.getApplicationId());
-        assertApplicationOwner(application, currentUserId());
-        ScopeMemberPermissionCollectionInfo row = permissionCollectionMapper.selectOne(
-                Wrappers.lambdaQuery(ScopeMemberPermissionCollectionInfo.class)
-                        .eq(ScopeMemberPermissionCollectionInfo::getScopeId, dto.getApplicationId())
-                        .eq(ScopeMemberPermissionCollectionInfo::getScopeType, ScopeTypeEnum.APPLICATION)
-                        .eq(ScopeMemberPermissionCollectionInfo::getUserId, dto.getUserId())
-                        .eq(ScopeMemberPermissionCollectionInfo::getPermissionCode, dto.getPermissionCode()));
-        if (row == null) {
-            return;
-        }
-        permissionCollectionMapper.deleteById(row.getId());
-    }
-
-    private void deleteApplicationScopeRelations(Long applicationId) {
+    private void deleteApplicationScopeMemberships(Long applicationId) {
         List<ScopeMembership> members = scopeMembershipMapper.selectList(
                 Wrappers.lambdaQuery(ScopeMembership.class)
                         .eq(ScopeMembership::getScopeId, applicationId)
                         .eq(ScopeMembership::getScopeType, ScopeTypeEnum.APPLICATION));
         for (ScopeMembership m : members) {
             scopeMembershipMapper.deleteById(m.getId());
-        }
-        List<ScopeMemberPermissionCollectionInfo> perms = permissionCollectionMapper.selectList(
-                Wrappers.lambdaQuery(ScopeMemberPermissionCollectionInfo.class)
-                        .eq(ScopeMemberPermissionCollectionInfo::getScopeId, applicationId)
-                        .eq(ScopeMemberPermissionCollectionInfo::getScopeType, ScopeTypeEnum.APPLICATION));
-        for (ScopeMemberPermissionCollectionInfo p : perms) {
-            permissionCollectionMapper.deleteById(p.getId());
         }
     }
 
@@ -293,59 +224,6 @@ public class ApplicationServiceImpl extends ServiceImpl<ApplicationMapper, Appli
                 .userId(userId)
                 .build();
         scopeMembershipMapper.insert(member);
-    }
-
-    private static final PermissionItemInfoEnum[] DEFAULT_PERMISSIONS_FOR_NEW_APPLICATION_MEMBER = {
-            PermissionItemInfoEnum.CONFIG_VIEW,
-            PermissionItemInfoEnum.CONFIG_CREATE,
-            PermissionItemInfoEnum.CONFIG_UPDATE,
-            PermissionItemInfoEnum.CONFIG_DELETE,
-    };
-
-    private void seedDefaultPermissionsForUser(Long applicationId, Long userId) {
-        for (PermissionItemInfoEnum e : DEFAULT_PERMISSIONS_FOR_NEW_APPLICATION_MEMBER) {
-            upsertMemberPermission(applicationId, userId, e.getCode(), "");
-        }
-    }
-
-    private void copyMemberPermissions(Long applicationId, Long fromUserId, Long toUserId) {
-        List<ScopeMemberPermissionCollectionInfo> list = permissionCollectionMapper.selectList(
-                Wrappers.lambdaQuery(ScopeMemberPermissionCollectionInfo.class)
-                        .eq(ScopeMemberPermissionCollectionInfo::getScopeId, applicationId)
-                        .eq(ScopeMemberPermissionCollectionInfo::getScopeType, ScopeTypeEnum.APPLICATION)
-                        .eq(ScopeMemberPermissionCollectionInfo::getUserId, fromUserId));
-        for (ScopeMemberPermissionCollectionInfo row : list) {
-            upsertMemberPermission(applicationId, toUserId, row.getPermissionCode(), row.getPermissionValue());
-        }
-    }
-
-    private static void requireDefinedPermissionCode(Integer permissionCode) {
-        if (!PermissionItemInfoEnum.isDefined(permissionCode)) {
-            throw new DihuanException(ResultCodeEnum.DATA_EMPTY, "permissionCode 不是已定义的权限编码");
-        }
-    }
-
-    private void upsertMemberPermission(Long applicationId, Long userId, Integer permissionCode, String permissionValue) {
-        String val = permissionValue != null ? permissionValue : "";
-        ScopeMemberPermissionCollectionInfo existing = permissionCollectionMapper.selectOne(
-                Wrappers.lambdaQuery(ScopeMemberPermissionCollectionInfo.class)
-                        .eq(ScopeMemberPermissionCollectionInfo::getScopeId, applicationId)
-                        .eq(ScopeMemberPermissionCollectionInfo::getScopeType, ScopeTypeEnum.APPLICATION)
-                        .eq(ScopeMemberPermissionCollectionInfo::getUserId, userId)
-                        .eq(ScopeMemberPermissionCollectionInfo::getPermissionCode, permissionCode));
-        if (existing == null) {
-            ScopeMemberPermissionCollectionInfo row = ScopeMemberPermissionCollectionInfo.builder()
-                    .scopeId(applicationId)
-                    .scopeType(ScopeTypeEnum.APPLICATION)
-                    .userId(userId)
-                    .permissionCode(permissionCode)
-                    .permissionValue(val)
-                    .build();
-            permissionCollectionMapper.insert(row);
-        } else {
-            existing.setPermissionValue(val);
-            permissionCollectionMapper.updateById(existing);
-        }
     }
 
     private ApplicationInfo requireApplication(Long applicationId) {
@@ -362,14 +240,17 @@ public class ApplicationServiceImpl extends ServiceImpl<ApplicationMapper, Appli
         }
     }
 
-    private void requireActiveApplicationMember(Long applicationId, Long userId) {
-        if (!isActiveApplicationMember(applicationId, userId)) {
-            throw new DihuanException(ResultCodeEnum.NOT_APPLICATION_MEMBER, "目标用户不是该应用成员");
-        }
-    }
-
     private boolean isActiveApplicationMember(Long applicationId, Long userId) {
         return findActiveApplicationMembership(applicationId, userId) != null;
+    }
+
+    private boolean isActiveProjectMember(Long projectId, Long userId) {
+        return scopeMembershipMapper.selectOne(
+                Wrappers.lambdaQuery(ScopeMembership.class)
+                        .eq(ScopeMembership::getScopeId, projectId)
+                        .eq(ScopeMembership::getScopeType, ScopeTypeEnum.PROJECT)
+                        .eq(ScopeMembership::getUserId, userId)
+                        .last("LIMIT 1")) != null;
     }
 
     private ScopeMembership findActiveApplicationMembership(Long applicationId, Long userId) {
