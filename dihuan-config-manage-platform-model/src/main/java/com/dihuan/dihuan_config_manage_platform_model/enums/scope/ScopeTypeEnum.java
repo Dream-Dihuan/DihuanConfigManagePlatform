@@ -12,7 +12,7 @@ import lombok.Getter;
  * <ul>
  *   <li>{@code scope_membership}、{@code scope_member_permission_collection_info}
  *   等表中的 {@code scope_type}：<b>仅 1～3</b>（工作域 / 项目 / 应用），<b>不会出现 4</b>。</li>
- *   <li>{@code scope_permission_item_info} 不再使用 {@code scope_type}，改为 {@code item_type} 表示权限对象类型。</li>
+ *   <li>权限项由 {@link com.dihuan.dihuan_config_manage_platform_model.permission.PermissionItemInfoEnum} 定义；成员授权见 {@code scope_member_permission_collection_info.permission_code}。</li>
  *   <li>{@code resource_relation.parent_type}：允许 1～4，其中 4 表示文件夹容器（非权限作用域）。</li>
  * </ul>
  * {@link com.dihuan.dihuan_config_manage_platform_model.enums.relation.ResourceKindEnum} 中与 1～4 对齐的项其 code 与展示名由此提供。

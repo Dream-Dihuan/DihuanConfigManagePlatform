@@ -27,7 +27,7 @@ public class ApplicationController {
     private ApplicationService applicationService;
 
     @PostMapping("/create")
-    @Operation(summary = "创建应用", description = "项目创建者默认拥有全部项目权限（含创建应用）；其他成员须具备 project.application.create")
+    @Operation(summary = "创建应用", description = "项目创建者默认拥有全部项目权限（含创建应用）；其他成员须具备权限编码 15（PROJECT_CREATE_OBJECT）")
     public Result<ApplicationVo> createApplication(@RequestBody CreateApplicationDto dto) {
         logger.info("【创建应用】{}", dto);
         return Result.success(applicationService.createApplication(dto));

@@ -11,8 +11,8 @@ import lombok.NoArgsConstructor;
 @Schema(description = "应用成员权限项")
 public class ApplicationPermissionItemDto {
 
-    @Schema(description = "权限单元ID", requiredMode = Schema.RequiredMode.REQUIRED)
-    private Long permissionItemId;
+    @Schema(description = "权限业务编码 PermissionItemInfoEnum.code", requiredMode = Schema.RequiredMode.REQUIRED)
+    private Integer permissionCode;
 
     @Schema(description = "权限值")
     private String permissionValue;

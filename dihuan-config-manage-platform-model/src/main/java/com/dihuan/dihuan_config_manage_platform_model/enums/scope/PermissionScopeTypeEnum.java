@@ -8,11 +8,11 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 
 /**
- * 权限项对象类型（表 {@code scope_permission_item_info.item_type}）。
+ * 资源/容器维度类型（历史命名；权限项定义已迁至 {@link com.dihuan.dihuan_config_manage_platform_model.permission.PermissionItemInfoEnum}）。
  */
 @Getter
 @AllArgsConstructor
-public enum PermissionItemTypeEnum implements BaseEnum {
+public enum PermissionScopeTypeEnum implements BaseEnum {
 
     WORKSPACE(1, "工作域"),
     PROJECT(2, "项目"),
@@ -20,11 +20,11 @@ public enum PermissionItemTypeEnum implements BaseEnum {
     CONFIG(4, "配置");
 
     @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
-    public static PermissionItemTypeEnum fromCode(Integer code) {
+    public static PermissionScopeTypeEnum fromCode(Integer code) {
         if (code == null) {
             return null;
         }
-        for (PermissionItemTypeEnum e : values()) {
+        for (PermissionScopeTypeEnum e : values()) {
             if (e.code.equals(code)) {
                 return e;
             }

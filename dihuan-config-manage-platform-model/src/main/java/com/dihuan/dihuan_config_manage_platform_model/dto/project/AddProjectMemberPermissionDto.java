@@ -17,8 +17,8 @@ public class AddProjectMemberPermissionDto {
     @Schema(description = "成员用户ID", requiredMode = Schema.RequiredMode.REQUIRED)
     private Long userId;
 
-    @Schema(description = "权限单元ID", requiredMode = Schema.RequiredMode.REQUIRED)
-    private Long permissionItemId;
+    @Schema(description = "权限业务编码 PermissionItemInfoEnum.code", requiredMode = Schema.RequiredMode.REQUIRED)
+    private Integer permissionCode;
 
     @Schema(description = "权限值；可空")
     private String permissionValue;
