@@ -11,8 +11,8 @@ import lombok.NoArgsConstructor;
 @Schema(description = "工作域成员权限项（邀请时可带默认权限）")
 public class WorkspacePermissionItemDto {
 
-    @Schema(description = "权限单元ID", requiredMode = Schema.RequiredMode.REQUIRED)
-    private Long permissionItemId;
+    @Schema(description = "权限业务编码，对应 PermissionItemInfoEnum.code", requiredMode = Schema.RequiredMode.REQUIRED)
+    private Integer permissionCode;
 
     @Schema(description = "权限值；可空，空则存空字符串")
     private String permissionValue;

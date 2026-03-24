@@ -97,7 +97,8 @@ public enum ResultCodeEnum {
     FOLDER_NO_PERMISSION(460, "无权操作该文件夹（仅创建者可更新/删除；在文件夹下新建子项须为文件夹创建者）"),
 
     // ========== 配置管理 (461-465) ==========
-    CONFIGURATION_NOT_FOUND(461, "配置不存在");
+    CONFIGURATION_NOT_FOUND(461, "配置不存在"),
+    CONFIGURATION_NO_PERMISSION(462, "您没有该配置的相应权限");
 
 
     // 状态码

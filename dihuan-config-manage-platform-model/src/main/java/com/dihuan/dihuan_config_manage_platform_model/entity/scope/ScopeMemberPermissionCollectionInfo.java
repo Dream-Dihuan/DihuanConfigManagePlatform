@@ -10,9 +10,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 
 /**
- * 成员权限集合项
- *
- * @author 迪幻
+ * 成员权限集合项（权限定义见 {@link com.dihuan.dihuan_config_manage_platform_model.permission.PermissionItemInfoEnum}）。
  */
 @TableName(value = "scope_member_permission_collection_info")
 @Data
@@ -39,9 +37,9 @@ public class ScopeMemberPermissionCollectionInfo extends BaseEntity {
     @Schema(description = "用户ID")
     private Long userId;
 
-    @TableField(value = "permission_item_id")
-    @Schema(description = "权限单元ID")
-    private Long permissionItemId;
+    @TableField(value = "permission_code")
+    @Schema(description = "权限业务编码，对应 PermissionItemInfoEnum.code")
+    private Integer permissionCode;
 
     @TableField(value = "permission_value")
     @Schema(description = "权限价值内容")

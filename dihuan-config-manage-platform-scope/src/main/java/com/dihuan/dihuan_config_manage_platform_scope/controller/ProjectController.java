@@ -27,7 +27,7 @@ public class ProjectController {
     private ProjectService projectService;
 
     @PostMapping("/create")
-    @Operation(summary = "创建项目", description = "工作域创建者默认拥有全部工作域权限（含创建项目）；其他成员须具备集合表中的 workspace.project.create")
+    @Operation(summary = "创建项目", description = "工作域创建者默认拥有全部工作域权限（含创建项目）；其他成员须具备权限编码 5（WORKSPACE_CREATE_OBJECT）")
     public Result<ProjectVo> createProject(@RequestBody CreateProjectDto dto) {
         logger.info("【创建项目】{}", dto);
         return Result.success(projectService.createProject(dto));

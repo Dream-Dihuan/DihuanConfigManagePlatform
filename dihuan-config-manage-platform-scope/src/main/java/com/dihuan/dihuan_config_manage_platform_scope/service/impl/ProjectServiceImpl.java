@@ -10,20 +10,19 @@ import com.dihuan.dihuan_config_manage_platform_model.dto.project.*;
 import com.dihuan.dihuan_config_manage_platform_model.entity.scope.ProjectInfo;
 import com.dihuan.dihuan_config_manage_platform_model.entity.scope.ScopeMemberPermissionCollectionInfo;
 import com.dihuan.dihuan_config_manage_platform_model.entity.scope.ScopeMembership;
-import com.dihuan.dihuan_config_manage_platform_model.entity.scope.ScopePermissionItemInfo;
 import com.dihuan.dihuan_config_manage_platform_model.entity.scope.WorkspaceInfo;
 import com.dihuan.dihuan_config_manage_platform_model.enums.relation.ResourceKindEnum;
 import com.dihuan.dihuan_config_manage_platform_model.enums.scope.ScopeTypeEnum;
+import com.dihuan.dihuan_config_manage_platform_model.permission.PermissionItemInfoEnum;
 import com.dihuan.dihuan_config_manage_platform_model.vo.common.PageResult;
 import com.dihuan.dihuan_config_manage_platform_model.vo.project.ProjectVo;
 import com.dihuan.dihuan_config_manage_platform_scope.mapper.ProjectMapper;
 import com.dihuan.dihuan_config_manage_platform_scope.mapper.ScopeMemberPermissionCollectionInfoMapper;
 import com.dihuan.dihuan_config_manage_platform_scope.mapper.ScopeMembershipMapper;
-import com.dihuan.dihuan_config_manage_platform_scope.mapper.ScopePermissionItemInfoMapper;
 import com.dihuan.dihuan_config_manage_platform_scope.mapper.WorkspaceMapper;
 import com.dihuan.dihuan_config_manage_platform_scope.service.ProjectService;
 import com.dihuan.dihuan_config_manage_platform_scope.service.ResourceRelationService;
-import com.dihuan.dihuan_config_manage_platform_scope.support.WorkspacePermissionHelper;
+import com.dihuan.dihuan_config_manage_platform_scope.utils.PermissionUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -51,13 +50,7 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, ProjectInfo> 
     private ScopeMemberPermissionCollectionInfoMapper permissionCollectionMapper;
 
     @Autowired
-    private ScopePermissionItemInfoMapper permissionItemMapper;
-
-    @Autowired
     private WorkspaceMapper workspaceMapper;
-
-    @Autowired
-    private WorkspacePermissionHelper workspacePermissionHelper;
 
     @Autowired
     private ResourceRelationService resourceRelationService;
@@ -73,8 +66,9 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, ProjectInfo> 
             throw new DihuanException(ResultCodeEnum.WORKSPACE_NOT_FOUND);
         }
         Long userId = currentUserId();
-        if (!workspacePermissionHelper.canCreateProjectInWorkspace(workspace, userId)) {
-            throw new DihuanException(ResultCodeEnum.WORKSPACE_FEATURE_NO_PERMISSION, "您无权在此工作域创建项目（工作域创建者默认拥有全部工作域权限；其他成员需具备 workspace.project.create）");
+        if (!PermissionUtils.hasPermission(userId, workspace.getId(), ScopeTypeEnum.WORKSPACE,
+                PermissionItemInfoEnum.WORKSPACE_CREATE_OBJECT)) {
+            throw new DihuanException(ResultCodeEnum.WORKSPACE_FEATURE_NO_PERMISSION, "您无权在此工作域创建项目（工作域创建者默认拥有全部工作域权限；其他成员需具备权限编码 5，WORKSPACE_CREATE_OBJECT）");
         }
         ProjectInfo project = ProjectInfo.builder()
                 .name(dto.getName().trim())
@@ -175,8 +169,9 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, ProjectInfo> 
             if (ws == null) {
                 throw new DihuanException(ResultCodeEnum.WORKSPACE_NOT_FOUND);
             }
-            if (!workspacePermissionHelper.canViewProjectsUnderWorkspace(ws, userId)) {
-                throw new DihuanException(ResultCodeEnum.WORKSPACE_FEATURE_NO_PERMISSION, "您无权查看该工作域下的项目列表（工作域创建者默认拥有全部工作域权限；其他成员需具备 workspace.project.view）");
+            if (!PermissionUtils.hasPermission(userId, ws.getId(), ScopeTypeEnum.WORKSPACE,
+                    PermissionItemInfoEnum.PROJECT_VIEW)) {
+                throw new DihuanException(ResultCodeEnum.WORKSPACE_FEATURE_NO_PERMISSION, "您无权查看该工作域下的项目列表（工作域创建者默认拥有全部工作域权限；其他成员需具备权限编码 11）");
             }
         }
         Page<ProjectInfo> page = new Page<>(current, size);
@@ -204,10 +199,11 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, ProjectInfo> 
         insertProjectMembership(dto.getProjectId(), dto.getUserId());
         if (dto.getPermissions() != null && !dto.getPermissions().isEmpty()) {
             for (ProjectPermissionItemDto p : dto.getPermissions()) {
-                if (p.getPermissionItemId() == null) {
-                    throw new DihuanException(ResultCodeEnum.DATA_EMPTY, "permissionItemId 不能为空");
+                if (p.getPermissionCode() == null) {
+                    throw new DihuanException(ResultCodeEnum.DATA_EMPTY, "permissionCode 不能为空");
                 }
-                upsertMemberPermission(dto.getProjectId(), dto.getUserId(), p.getPermissionItemId(), p.getPermissionValue());
+                requireDefinedPermissionCode(p.getPermissionCode());
+                upsertMemberPermission(dto.getProjectId(), dto.getUserId(), p.getPermissionCode(), p.getPermissionValue());
             }
         } else {
             copyMemberPermissions(dto.getProjectId(), project.getCreateId(), dto.getUserId());
@@ -243,19 +239,20 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, ProjectInfo> 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void addMemberPermission(AddProjectMemberPermissionDto dto) {
-        if (dto == null || dto.getProjectId() == null || dto.getUserId() == null || dto.getPermissionItemId() == null) {
+        if (dto == null || dto.getProjectId() == null || dto.getUserId() == null || dto.getPermissionCode() == null) {
             throw new DihuanException(ResultCodeEnum.DATA_EMPTY, "参数不完整");
         }
+        requireDefinedPermissionCode(dto.getPermissionCode());
         ProjectInfo project = requireProject(dto.getProjectId());
         assertProjectOwner(project, currentUserId());
         requireActiveProjectMember(dto.getProjectId(), dto.getUserId());
-        upsertMemberPermission(dto.getProjectId(), dto.getUserId(), dto.getPermissionItemId(), dto.getPermissionValue());
+        upsertMemberPermission(dto.getProjectId(), dto.getUserId(), dto.getPermissionCode(), dto.getPermissionValue());
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void removeMemberPermission(RemoveProjectMemberPermissionDto dto) {
-        if (dto == null || dto.getProjectId() == null || dto.getUserId() == null || dto.getPermissionItemId() == null) {
+        if (dto == null || dto.getProjectId() == null || dto.getUserId() == null || dto.getPermissionCode() == null) {
             throw new DihuanException(ResultCodeEnum.DATA_EMPTY, "参数不完整");
         }
         ProjectInfo project = requireProject(dto.getProjectId());
@@ -265,7 +262,7 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, ProjectInfo> 
                         .eq(ScopeMemberPermissionCollectionInfo::getScopeId, dto.getProjectId())
                         .eq(ScopeMemberPermissionCollectionInfo::getScopeType, ScopeTypeEnum.PROJECT)
                         .eq(ScopeMemberPermissionCollectionInfo::getUserId, dto.getUserId())
-                        .eq(ScopeMemberPermissionCollectionInfo::getPermissionItemId, dto.getPermissionItemId()));
+                        .eq(ScopeMemberPermissionCollectionInfo::getPermissionCode, dto.getPermissionCode()));
         if (row == null) {
             return;
         }
@@ -298,12 +295,23 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, ProjectInfo> 
         scopeMembershipMapper.insert(member);
     }
 
+    private static final PermissionItemInfoEnum[] DEFAULT_PERMISSIONS_FOR_NEW_PROJECT_MEMBER = {
+            PermissionItemInfoEnum.APPLICATION_VIEW,
+            PermissionItemInfoEnum.APPLICATION_UPDATE,
+            PermissionItemInfoEnum.APPLICATION_DELETE,
+            PermissionItemInfoEnum.APPLICATION_CREATE_OBJECT,
+            PermissionItemInfoEnum.APPLICATION_DELETE_OBJECT,
+            PermissionItemInfoEnum.CONFIG_VIEW,
+            PermissionItemInfoEnum.CONFIG_CREATE,
+            PermissionItemInfoEnum.CONFIG_UPDATE,
+            PermissionItemInfoEnum.CONFIG_DELETE,
+            PermissionItemInfoEnum.INVITE_USER,
+            PermissionItemInfoEnum.DELETE_USER,
+    };
+
     private void seedDefaultPermissionsForUser(Long projectId, Long userId) {
-        List<ScopePermissionItemInfo> items = permissionItemMapper.selectList(
-                Wrappers.lambdaQuery(ScopePermissionItemInfo.class)
-                        .eq(ScopePermissionItemInfo::getScopeType, ScopeTypeEnum.PROJECT));
-        for (ScopePermissionItemInfo item : items) {
-            upsertMemberPermission(projectId, userId, item.getId(), "");
+        for (PermissionItemInfoEnum e : DEFAULT_PERMISSIONS_FOR_NEW_PROJECT_MEMBER) {
+            upsertMemberPermission(projectId, userId, e.getCode(), "");
         }
     }
 
@@ -314,24 +322,30 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, ProjectInfo> 
                         .eq(ScopeMemberPermissionCollectionInfo::getScopeType, ScopeTypeEnum.PROJECT)
                         .eq(ScopeMemberPermissionCollectionInfo::getUserId, fromUserId));
         for (ScopeMemberPermissionCollectionInfo row : list) {
-            upsertMemberPermission(projectId, toUserId, row.getPermissionItemId(), row.getPermissionValue());
+            upsertMemberPermission(projectId, toUserId, row.getPermissionCode(), row.getPermissionValue());
         }
     }
 
-    private void upsertMemberPermission(Long projectId, Long userId, Long permissionItemId, String permissionValue) {
+    private static void requireDefinedPermissionCode(Integer permissionCode) {
+        if (!PermissionItemInfoEnum.isDefined(permissionCode)) {
+            throw new DihuanException(ResultCodeEnum.DATA_EMPTY, "permissionCode 不是已定义的权限编码");
+        }
+    }
+
+    private void upsertMemberPermission(Long projectId, Long userId, Integer permissionCode, String permissionValue) {
         String val = permissionValue != null ? permissionValue : "";
         ScopeMemberPermissionCollectionInfo existing = permissionCollectionMapper.selectOne(
                 Wrappers.lambdaQuery(ScopeMemberPermissionCollectionInfo.class)
                         .eq(ScopeMemberPermissionCollectionInfo::getScopeId, projectId)
                         .eq(ScopeMemberPermissionCollectionInfo::getScopeType, ScopeTypeEnum.PROJECT)
                         .eq(ScopeMemberPermissionCollectionInfo::getUserId, userId)
-                        .eq(ScopeMemberPermissionCollectionInfo::getPermissionItemId, permissionItemId));
+                        .eq(ScopeMemberPermissionCollectionInfo::getPermissionCode, permissionCode));
         if (existing == null) {
             ScopeMemberPermissionCollectionInfo row = ScopeMemberPermissionCollectionInfo.builder()
                     .scopeId(projectId)
                     .scopeType(ScopeTypeEnum.PROJECT)
                     .userId(userId)
-                    .permissionItemId(permissionItemId)
+                    .permissionCode(permissionCode)
                     .permissionValue(val)
                     .build();
             permissionCollectionMapper.insert(row);
