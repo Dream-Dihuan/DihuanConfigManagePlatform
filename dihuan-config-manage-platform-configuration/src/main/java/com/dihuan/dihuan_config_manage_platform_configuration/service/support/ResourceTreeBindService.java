@@ -20,7 +20,7 @@ import org.springframework.stereotype.Service;
 import java.util.Objects;
 
 /**
- * 将配置等资源挂到资源树 {@code resource_relation}，权限规则与创建文件夹一致。
+ * 将配置挂到资源树 {@code resource_relation}；挂载前校验父容器存在及当前用户是否可在其下创建子资源（成员或文件夹创建者）。
  */
 @Service
 public class ResourceTreeBindService {
@@ -38,10 +38,10 @@ public class ResourceTreeBindService {
     private BindFolderMapper bindFolderMapper;
 
     @Autowired
-    private BindScopeMembershipMapper bindScopeMembershipMapper;
+    private BindResourceRelationMapper bindResourceRelationMapper;
 
     @Autowired
-    private BindResourceRelationMapper bindResourceRelationMapper;
+    private BindScopeMembershipMapper bindScopeMembershipMapper;
 
     /**
      * 校验父节点存在、当前用户有权在其下挂载子资源，并写入父子边（子类型为配置）。

@@ -27,14 +27,14 @@ public class WorkspaceController {
     private WorkspaceService workspaceService;
 
     @PostMapping("/create")
-    @Operation(summary = "创建工作域", description = "当前登录用户为创建者；写入成员关系及工作域类型下已配置的默认权限项（若有）")
+    @Operation(summary = "创建工作域", description = "当前登录用户为创建者并自动加入成员")
     public Result<WorkspaceVo> createWorkspace(@RequestBody CreateWorkspaceDto dto) {
         logger.info("【创建工作域】传入参数: {}", dto);
         return Result.success(workspaceService.createWorkspace(dto));
     }
 
     @DeleteMapping("/dismiss")
-    @Operation(summary = "解散工作域", description = "仅创建者；逻辑删除工作域及下属成员、权限行")
+    @Operation(summary = "解散工作域", description = "仅创建者；逻辑删除工作域及下属成员")
     public Result<Void> dismissWorkspace(@RequestBody DismissWorkspaceDto dto) {
         logger.info("【解散工作域】workspaceId: {}", dto != null ? dto.getWorkspaceId() : null);
         workspaceService.dismissWorkspace(dto != null ? dto.getWorkspaceId() : null);
@@ -42,7 +42,7 @@ public class WorkspaceController {
     }
 
     @PostMapping("/member/invite")
-    @Operation(summary = "邀请成员", description = "仅创建者；已存在有效成员时幂等成功；未传 permissions 时复制创建者权限项")
+    @Operation(summary = "邀请成员", description = "仅创建者；已存在有效成员时幂等成功")
     public Result<Void> inviteMember(@RequestBody InviteWorkspaceMemberDto dto) {
         logger.info("【邀请成员】{}", dto);
         workspaceService.inviteMember(dto);
@@ -54,22 +54,6 @@ public class WorkspaceController {
     public Result<Void> removeMember(@RequestBody RemoveWorkspaceMemberDto dto) {
         logger.info("【踢出成员】{}", dto);
         workspaceService.removeMember(dto);
-        return Result.success();
-    }
-
-    @PostMapping("/member/permission/add")
-    @Operation(summary = "为成员添加权限", description = "仅创建者；目标须为有效成员；同权限项已存在则更新值")
-    public Result<Void> addMemberPermission(@RequestBody AddWorkspaceMemberPermissionDto dto) {
-        logger.info("【成员添加权限】{}", dto);
-        workspaceService.addMemberPermission(dto);
-        return Result.success();
-    }
-
-    @DeleteMapping("/member/permission/remove")
-    @Operation(summary = "移除成员权限", description = "仅创建者；权限行不存在时幂等成功")
-    public Result<Void> removeMemberPermission(@RequestBody RemoveWorkspaceMemberPermissionDto dto) {
-        logger.info("【成员移除权限】{}", dto);
-        workspaceService.removeMemberPermission(dto);
         return Result.success();
     }
 
