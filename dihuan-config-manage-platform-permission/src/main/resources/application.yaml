@@ -1,0 +1,43 @@
+server:
+  port: 2390
+
+spring:
+  profiles:
+    include: local   # 自动加载 application-local.yml（已 gitignore，需本地自建）
+  application:
+    name: dihuan-config-manage-platform-permission
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://127.0.0.1:3306/dihuan_config_manage_platform
+    username: root
+    password: root
+  data:
+    redis:
+      host: 127.0.0.1
+      port: 6379
+      # password: yourpassword
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 127.0.0.1:8848
+    sentinel:
+      transport:
+        dashboard: 127.0.0.1:8858
+        port: 8723
+
+# SpringDoc：path 须与网关 knife4j.gateway.routes[].url 一致；直连调试可临时将 swagger-ui.enabled 改为 true
+springdoc:
+  api-docs:
+    path: /api/permission/v3/api-docs
+  swagger-ui:
+    enabled: false
+
+# Sa-Token（与网关、其他业务服务一致）
+sa-token:
+  token-name: dihuan_config_manage_platform_token
+  timeout: 86400
+  active-timeout: -1
+  is-concurrent: false
+  is-share: false
+  token-style: uuid
+  is-log: false

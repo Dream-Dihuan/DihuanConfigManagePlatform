@@ -16,6 +16,7 @@
     <module>dihuan-config-manage-platform-scope</module>
     <module>dihuan-config-manage-platform-gateway</module>
     <module>dihuan-config-manage-platform-configuration</module>
+      <module>dihuan-config-manage-platform-permission</module>
   </modules>
 
   <properties>
