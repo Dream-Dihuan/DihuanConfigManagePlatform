@@ -9,6 +9,7 @@
         <option value="$PROJECT_DIR$/dihuan-config-manage-platform-gateway/pom.xml" />
         <option value="$PROJECT_DIR$/dihuan-config-manage-platform-scope/pom.xml" />
         <option value="$PROJECT_DIR$/dihuan-config-manage-platform-configuration/pom.xml" />
+        <option value="$PROJECT_DIR$/dihuan-config-manage-platform-permission/pom.xml" />
       </list>
     </option>
   </component>

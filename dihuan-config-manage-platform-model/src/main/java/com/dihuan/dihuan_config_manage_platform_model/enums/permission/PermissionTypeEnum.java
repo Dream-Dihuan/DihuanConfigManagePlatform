@@ -1,6 +1,8 @@
 package com.dihuan.dihuan_config_manage_platform_model.enums.permission;
 
+import com.baomidou.mybatisplus.annotation.EnumValue;
 import com.dihuan.dihuan_config_manage_platform_model.enums.BaseEnum;
+import com.fasterxml.jackson.annotation.JsonValue;
 
 public enum PermissionTypeEnum implements BaseEnum {
     WORKSPACE_INFO_UPDATE(1, "工作域信息修改权限"),
@@ -27,8 +29,10 @@ public enum PermissionTypeEnum implements BaseEnum {
 
     ;
 
-    private Integer code;
-    private String name;
+    @EnumValue
+    @JsonValue
+    private final Integer code;
+    private final String name;
 
     PermissionTypeEnum(Integer code, String name) {
         this.code = code;
@@ -37,7 +41,7 @@ public enum PermissionTypeEnum implements BaseEnum {
 
     @Override
     public Integer getCode() {
-        return this.code;
+        return code;
     }
 
     @Override

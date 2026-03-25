@@ -38,6 +38,10 @@ spring:
           uri: lb://dihuan-config-manage-platform-configuration
           predicates:
             - Path=/api/configuration/**
+        - id: permission-service
+          uri: lb://dihuan-config-manage-platform-permission
+          predicates:
+            - Path=/api/permission/**
 
     # Sentinel 限流（可选：需先启动 Sentinel 控制台，未启动则仅使用代码中的默认规则）
     sentinel:
@@ -78,6 +82,9 @@ knife4j:
       - name: 配置管理
         url: /api/configuration/v3/api-docs
         order: 3
+      - name: 权限服务
+        url: /api/permission/v3/api-docs
+        order: 4
 
 # Sa-Token 配置
 sa-token:

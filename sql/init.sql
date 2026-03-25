@@ -129,6 +129,22 @@ CREATE TABLE IF NOT EXISTS `configuration_info` (
 	UNIQUE KEY `uk_id` (`id`) USING BTREE COMMENT 'id唯一索引'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- permission_record（用户在某一作用域下的细粒度权限；scope_type 与 ScopeTypeEnum 一致，含文件夹 4）
+CREATE TABLE IF NOT EXISTS `permission_record` (
+	`id` BIGINT NOT NULL COMMENT '权限记录ID（雪花ID）',
+	`user_id` BIGINT NOT NULL COMMENT '用户ID',
+	`scope_id` BIGINT NOT NULL COMMENT '作用域资源ID',
+	`scope_type` INT NOT NULL COMMENT '作用域类型 ScopeTypeEnum（1-工作域/2-项目/3-应用/4-文件夹）',
+	`permission_type` INT NOT NULL COMMENT '权限类型 PermissionTypeEnum（与 Java 枚举码一致）',
+	`create_time` datetime NOT NULL COMMENT '创建时间',
+	`update_time` datetime NOT NULL COMMENT '更新时间',
+	`is_delete` tinyint(1) unsigned NOT NULL DEFAULT '0' COMMENT '是否删除（0-正常/1-已删除）',
+	PRIMARY KEY (`id`),
+	UNIQUE KEY `uk_id` (`id`) USING BTREE COMMENT 'id唯一索引',
+	UNIQUE KEY `uk_user_scope_perm_alive` (`user_id`, `scope_id`, `scope_type`, `permission_type`, `is_delete`) USING BTREE COMMENT '同删除状态下用户-作用域-权限唯一',
+	KEY `idx_scope` (`scope_type`, `scope_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- configuration_history（配置变更历史，逻辑关联 configuration_info；无外键）
 CREATE TABLE IF NOT EXISTS `configuration_history` (
 	`id` BIGINT NOT NULL COMMENT '配置变更记录ID（雪花ID）',
