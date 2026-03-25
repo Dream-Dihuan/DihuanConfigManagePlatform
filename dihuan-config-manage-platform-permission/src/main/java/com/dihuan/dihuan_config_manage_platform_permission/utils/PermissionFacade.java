@@ -1,6 +1,9 @@
 package com.dihuan.dihuan_config_manage_platform_permission.utils;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.dihuan.dihuan_config_manage_platform_common.exception.DihuanException;
+import com.dihuan.dihuan_config_manage_platform_common.result.ResultCodeEnum;
+import com.dihuan.dihuan_config_manage_platform_model.dto.permission.PermissionAddDto;
 import com.dihuan.dihuan_config_manage_platform_model.entity.permission.PermissionRecord;
 import com.dihuan.dihuan_config_manage_platform_model.enums.permission.PermissionTypeEnum;
 import com.dihuan.dihuan_config_manage_platform_model.enums.scope.ScopeTypeEnum;
@@ -22,6 +25,37 @@ public class PermissionFacade {
 
     public PermissionFacade(PermissionRecordMapper permissionRecordMapper) {
         this.permissionRecordMapper = permissionRecordMapper;
+    }
+
+    /**
+     * 授予用户在某作用域下的一项权限；已存在则幂等跳过。
+     */
+    public void addPermission(PermissionAddDto dto) {
+        if (dto == null
+                || dto.getUserId() == null
+                || dto.getScopeId() == null
+                || dto.getScopeType() == null
+                || dto.getPermissionType() == null) {
+            throw new DihuanException(ResultCodeEnum.DATA_EMPTY);
+        }
+        ScopeTypeEnum scopeType = ScopeTypeEnum.fromCodeOrNull(dto.getScopeType());
+        if (scopeType == null) {
+            throw new DihuanException(ResultCodeEnum.ILLEGAL_ENUM_VALUE, "作用域类型不合法");
+        }
+        PermissionTypeEnum permissionType = PermissionTypeEnum.fromCodeOrNull(dto.getPermissionType());
+        if (permissionType == null) {
+            throw new DihuanException(ResultCodeEnum.ILLEGAL_ENUM_VALUE, "权限类型不合法");
+        }
+        if (hasPermission(dto.getUserId(), dto.getScopeId(), scopeType, permissionType)) {
+            return;
+        }
+        PermissionRecord row = PermissionRecord.builder()
+                .userId(dto.getUserId())
+                .scopeId(dto.getScopeId())
+                .scopeType(scopeType)
+                .permissionType(permissionType)
+                .build();
+        permissionRecordMapper.insert(row);
     }
 
     /**

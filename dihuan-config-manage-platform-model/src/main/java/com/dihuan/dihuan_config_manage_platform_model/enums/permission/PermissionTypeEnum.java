@@ -29,6 +29,18 @@ public enum PermissionTypeEnum implements BaseEnum {
 
     ;
 
+    public static PermissionTypeEnum fromCodeOrNull(Integer code) {
+        if (code == null) {
+            return null;
+        }
+        for (PermissionTypeEnum e : values()) {
+            if (e.code.equals(code)) {
+                return e;
+            }
+        }
+        return null;
+    }
+
     @EnumValue
     @JsonValue
     private final Integer code;
