@@ -12,8 +12,10 @@ import com.dihuan.dihuan_config_manage_platform_scope.service.ResourceRelationSe
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * @author 迪幻
@@ -29,6 +31,7 @@ public class ResourceRelationServiceImpl extends ServiceImpl<ResourceRelationMap
             throw new DihuanException(ResultCodeEnum.DATA_EMPTY, "资源关系参数不完整");
         }
         assertAllowedParentForChild(parentType, childType);
+        assertNoCycle(parentId, parentType, childId, childType);
         ResourceRelation existing = findParentEdge(childId, childType);
         if (existing != null) {
             if (!existing.getParentId().equals(parentId) || !Objects.equals(existing.getParentType(), parentType)) {
@@ -43,6 +46,43 @@ public class ResourceRelationServiceImpl extends ServiceImpl<ResourceRelationMap
                 .childType(childType)
                 .build();
         save(row);
+    }
+
+    /**
+     * 防止新增边后形成环：
+     * 从拟新增的父节点开始沿父链向上回溯，若能回到拟新增的子节点，则会成环。
+     */
+    private void assertNoCycle(Long parentId, ScopeTypeEnum parentType, Long childId, ResourceKindEnum childType) {
+        ScopeTypeEnum childScopeType = childType.toScopeTypeOrNull();
+        if (childScopeType == null) {
+            return;
+        }
+        if (Objects.equals(parentId, childId) && parentType == childScopeType) {
+            throw new DihuanException(ResultCodeEnum.RESOURCE_RELATION_PARENT_CHILD_MISMATCH, "资源关系不合法：不允许形成环形引用");
+        }
+        Long currentId = parentId;
+        ScopeTypeEnum currentType = parentType;
+        Set<String> visited = new HashSet<>();
+        while (currentId != null && currentType != null) {
+            String nodeKey = currentType.getCode() + ":" + currentId;
+            if (!visited.add(nodeKey)) {
+                // 历史脏数据出现环时，避免死循环。
+                break;
+            }
+            if (Objects.equals(currentId, childId) && currentType == childScopeType) {
+                throw new DihuanException(ResultCodeEnum.RESOURCE_RELATION_PARENT_CHILD_MISMATCH, "资源关系不合法：不允许形成环形引用");
+            }
+            ResourceKindEnum currentChildKind = ResourceKindEnum.fromScopeType(currentType);
+            if (currentChildKind == null) {
+                break;
+            }
+            ResourceRelation parentEdge = findParentEdge(currentId, currentChildKind);
+            if (parentEdge == null) {
+                break;
+            }
+            currentId = parentEdge.getParentId();
+            currentType = parentEdge.getParentType();
+        }
     }
 
     @Override
