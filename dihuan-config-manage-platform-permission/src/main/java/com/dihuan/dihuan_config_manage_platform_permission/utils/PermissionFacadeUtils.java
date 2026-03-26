@@ -13,7 +13,8 @@ import com.dihuan.dihuan_config_manage_platform_permission.mapper.ResourceRelati
 import java.util.Set;
 
 /**
- * {@link PermissionFacade} 内部使用的纯逻辑与查询辅助，不对外作为业务入口。
+ * 权限解析辅助：含沿父链的 {@link #trackAncestorPermission} 等静态方法；
+ * {@link PermissionFacade} 注入 Mapper 后委托调用。
  */
 public final class PermissionFacadeUtils {
 
@@ -90,5 +91,52 @@ public final class PermissionFacadeUtils {
                 .eq(PermissionRecord::getPermissionType, permissionType)
                 .last("LIMIT 1"));
         return r == null ? null : toVo(r);
+    }
+
+    /**
+     * 自当前作用域起向上递归，查找用户是否在某层拥有 {@code theAimPermissionType}。
+     * <p>
+     * <b>与 {@code theAimScopeTypeSet} 的配合（结束条件，不是「只在哪些层查库」）：</b>
+     * 每一层都会查 {@code permission_record}。若<strong>当前层</strong>已存在目标权限，则再看
+     * 该层作用域类型是否属于 {@code theAimScopeTypeSet}：
+     * <ul>
+     *   <li>属于（或集合为 {@code null}/空，表示不限制类型）→ <strong>立即返回</strong>该条权限的 VO，递归结束。</li>
+     *   <li>不属于 → <strong>不返回</strong>，继续向父节点递归，直到在某层命中且类型符合集合，或已无父节点。</li>
+     * </ul>
+     * 例如集合为 {@code {PROJECT, WORKSPACE}} 时：若文件夹层已有该权限，因文件夹类型不在集合内，会继续向上；
+     * 直到在项目或工作域层命中同一权限类型时才返回。
+     *
+     * @param permissionRecordMapper   权限记录 Mapper
+     * @param resourceRelationMapper   资源父子关系 Mapper
+     * @param userId                   用户主键
+     * @param currentScopeId           当前层作用域资源 id（递归中会变为各祖先 id）
+     * @param currentScopeType         当前层 {@link ScopeTypeEnum}
+     * @param theAimPermissionType     要匹配的权限类型
+     * @param theAimScopeTypeSet       命中目标权限时，权限<strong>所在</strong>作用域类型须属于此集合才结束；null/空 = 任意类型命中即结束
+     * @return 满足结束条件的那条权限 VO；整条链上都不满足则 null
+     */
+    public static PermissionItemInfoVo trackAncestorPermission(PermissionRecordMapper permissionRecordMapper,
+                                                               ResourceRelationMapper resourceRelationMapper,
+                                                               Long userId,
+                                                               Long currentScopeId,
+                                                               ScopeTypeEnum currentScopeType,
+                                                               PermissionTypeEnum theAimPermissionType,
+                                                               Set<ScopeTypeEnum> theAimScopeTypeSet) {
+        if (userId == null || currentScopeId == null || currentScopeType == null || theAimPermissionType == null) {
+            return null;
+        }
+
+        PermissionItemInfoVo atCurrent = findPermissionRecordVo(
+                permissionRecordMapper, userId, currentScopeId, currentScopeType, theAimPermissionType);
+        if (atCurrent != null && hitScopeQualifiesToFinish(currentScopeType, theAimScopeTypeSet)) {
+            return atCurrent;
+        }
+
+        ParentRef parent = resolveDirectParent(resourceRelationMapper, currentScopeId, currentScopeType);
+        if (parent == null) {
+            return null;
+        }
+        return trackAncestorPermission(permissionRecordMapper, resourceRelationMapper,
+                userId, parent.scopeId(), parent.scopeType(), theAimPermissionType, theAimScopeTypeSet);
     }
 }

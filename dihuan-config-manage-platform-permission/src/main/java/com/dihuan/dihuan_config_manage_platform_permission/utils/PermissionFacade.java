@@ -13,7 +13,6 @@ import com.dihuan.dihuan_config_manage_platform_permission.mapper.ResourceRelati
 import org.springframework.stereotype.Component;
 
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -62,7 +61,7 @@ public class PermissionFacade {
         if (permissionType == null) {
             throw new DihuanException(ResultCodeEnum.ILLEGAL_ENUM_VALUE, "权限类型不合法");
         }
-        if (hasPermission(dto.getUserId(), dto.getScopeId(), scopeType, permissionType)) {
+        if (hasPermission(dto.getUserId(), dto.getScopeId(), scopeType, permissionType, null)) {
             return;
         }
         PermissionRecord row = PermissionRecord.builder()
@@ -75,32 +74,28 @@ public class PermissionFacade {
     }
 
     /**
-     * 判断用户是否有某个权限
+     * 判断用户是否拥有目标权限。
+     * <ul>
+     *   <li>{@code theAimScopeTypeSet} 为 {@code null} 或空：只查当前作用域（{@code currentScopeId} + {@code currentScopeType}），不向父级递归。</li>
+     *   <li>非空：自当前作用域起沿 {@code resource_relation} 向上递归，命中规则同 {@link PermissionFacadeUtils} 的 {@code trackAncestorPermission}。</li>
+     * </ul>
      */
-    public boolean hasPermission(Long userId, Long scopeId, ScopeTypeEnum scopeType, PermissionTypeEnum permissionType) {
-        if (userId == null || scopeId == null || scopeType == null || permissionType == null) {
-            return false;
-        }
-        Long count = permissionRecordMapper.selectCount(new LambdaQueryWrapper<PermissionRecord>()
-                .eq(PermissionRecord::getUserId, userId)
-                .eq(PermissionRecord::getScopeId, scopeId)
-                .eq(PermissionRecord::getScopeType, scopeType)
-                .eq(PermissionRecord::getPermissionType, permissionType));
-        return count != null && count > 0;
-    }
-
     public boolean hasPermission(Long userId, Long currentScopeId, ScopeTypeEnum currentScopeType,
                                  PermissionTypeEnum theAimPermissionType,
-                                 Set<ScopeTypeEnum> theAimScopeTypeSet){
-
-        //如果theAimScopeTypeSet为空的话，默认就只看本层是否有权限
-        if(theAimScopeTypeSet == null || theAimScopeTypeSet.isEmpty()){
-            theAimScopeTypeSet = new HashSet<>();
-            theAimScopeTypeSet.add(currentScopeType);
+                                 Set<ScopeTypeEnum> theAimScopeTypeSet) {
+        if (userId == null || currentScopeId == null || currentScopeType == null || theAimPermissionType == null) {
+            return false;
         }
-
-        PermissionItemInfoVo permissionItemInfoVo = trackAncestorPermission(userId, currentScopeId, currentScopeType, theAimPermissionType, theAimScopeTypeSet);
-        return permissionItemInfoVo != null;
+        if (theAimScopeTypeSet == null || theAimScopeTypeSet.isEmpty()) {
+            Long count = permissionRecordMapper.selectCount(new LambdaQueryWrapper<PermissionRecord>()
+                    .eq(PermissionRecord::getUserId, userId)
+                    .eq(PermissionRecord::getScopeId, currentScopeId)
+                    .eq(PermissionRecord::getScopeType, currentScopeType)
+                    .eq(PermissionRecord::getPermissionType, theAimPermissionType));
+            return count != null && count > 0;
+        }
+        return PermissionFacadeUtils.trackAncestorPermission(permissionRecordMapper, resourceRelationMapper,
+                userId, currentScopeId, currentScopeType, theAimPermissionType, theAimScopeTypeSet) != null;
     }
 
     /**
@@ -118,47 +113,5 @@ public class PermissionFacade {
             return Collections.emptyList();
         }
         return list.stream().map(PermissionFacadeUtils::toVo).collect(Collectors.toList());
-    }
-
-    /**
-     * 自当前作用域起向上递归，查找用户是否在某层拥有 {@code theAimPermissionType}。
-     * <p>
-     * <b>与 {@code theAimScopeTypeSet} 的配合（结束条件，不是「只在哪些层查库」）：</b>
-     * 每一层都会查 {@code permission_record}。若<strong>当前层</strong>已存在目标权限，则再看
-     * 该层作用域类型是否属于 {@code theAimScopeTypeSet}：
-     * <ul>
-     *   <li>属于（或集合为 {@code null}/空，表示不限制类型）→ <strong>立即返回</strong>该条权限的 VO，递归结束。</li>
-     *   <li>不属于 → <strong>不返回</strong>，继续向父节点递归，直到在某层命中且类型符合集合，或已无父节点。</li>
-     * </ul>
-     * 例如集合为 {@code {PROJECT, WORKSPACE}} 时：若文件夹层已有该权限，因文件夹类型不在集合内，会继续向上；
-     * 直到在项目或工作域层命中同一权限类型时才返回。
-     *
-     * @param userId                 用户主键
-     * @param currentScopeId         当前层作用域资源 id（递归中会变为各祖先 id）
-     * @param currentScopeType       当前层 {@link ScopeTypeEnum}
-     * @param theAimPermissionType   要匹配的权限类型
-     * @param theAimScopeTypeSet     命中目标权限时，权限<strong>所在</strong>作用域类型须属于此集合才结束；null/空 = 任意类型命中即结束
-     * @return 满足结束条件的那条权限 VO；整条链上都不满足则 null
-     */
-    public PermissionItemInfoVo trackAncestorPermission(Long userId, Long currentScopeId, ScopeTypeEnum currentScopeType,
-                                                         PermissionTypeEnum theAimPermissionType,
-                                                         Set<ScopeTypeEnum> theAimScopeTypeSet) {
-        if (userId == null || currentScopeId == null || currentScopeType == null || theAimPermissionType == null) {
-            return null;
-        }
-
-        PermissionItemInfoVo atCurrent = PermissionFacadeUtils.findPermissionRecordVo(
-                permissionRecordMapper, userId, currentScopeId, currentScopeType, theAimPermissionType);
-        if (atCurrent != null && PermissionFacadeUtils.hitScopeQualifiesToFinish(currentScopeType, theAimScopeTypeSet)) {
-            return atCurrent;
-        }
-
-        PermissionFacadeUtils.ParentRef parent = PermissionFacadeUtils.resolveDirectParent(
-                resourceRelationMapper, currentScopeId, currentScopeType);
-        if (parent == null) {
-            return null;
-        }
-        return trackAncestorPermission(userId, parent.scopeId(), parent.scopeType(), theAimPermissionType,
-                theAimScopeTypeSet);
     }
 }

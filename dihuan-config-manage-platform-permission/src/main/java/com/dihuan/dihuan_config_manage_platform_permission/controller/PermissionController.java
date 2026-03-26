@@ -27,13 +27,15 @@ public class PermissionController {
     }
 
     @PostMapping("/checkPermission")
-    @Operation(summary = "判断是否拥有某权限", description = "查询 permission_record 是否存在匹配记录（未逻辑删除）")
+    @Operation(summary = "判断是否拥有某权限",
+            description = "未传 theAimScopeTypeSet（或为空）时仅查当前作用域；传入非空集合时沿 resource_relation 父链向上解析（见 PermissionFacadeUtils.trackAncestorPermission）")
     public Result<Boolean> checkPermission(@RequestBody PermissionCheckDto dto) {
         boolean permissionStatus = permissionFacade.hasPermission(
                 dto.getUserId(),
                 dto.getScopeId(),
                 dto.getScopeType(),
-                dto.getPermissionType());
+                dto.getPermissionType(),
+                dto.getTheAimScopeTypeSet());
         return Result.success(permissionStatus);
     }
 

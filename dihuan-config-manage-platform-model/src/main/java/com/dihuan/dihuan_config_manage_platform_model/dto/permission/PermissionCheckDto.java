@@ -5,6 +5,8 @@ import com.dihuan.dihuan_config_manage_platform_model.enums.scope.ScopeTypeEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
+import java.util.Set;
+
 @Data
 @Schema(description = "判断是否拥有某权限")
 public class PermissionCheckDto {
@@ -20,4 +22,7 @@ public class PermissionCheckDto {
 
     @Schema(description = "权限类型 PermissionTypeEnum（整型 code）", requiredMode = Schema.RequiredMode.REQUIRED)
     private PermissionTypeEnum permissionType;
+
+    @Schema(description = "命中权限时允许结束递归的作用域类型集合；不传或空则只校验当前作用域，不向父级查找")
+    private Set<ScopeTypeEnum> theAimScopeTypeSet;
 }
