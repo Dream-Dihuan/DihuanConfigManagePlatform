@@ -16,6 +16,7 @@ import com.dihuan.dihuan_config_manage_platform_scope.mapper.ScopeMembershipMapp
 import com.dihuan.dihuan_config_manage_platform_scope.mapper.WorkspaceMapper;
 import com.dihuan.dihuan_config_manage_platform_scope.service.ResourceRelationService;
 import com.dihuan.dihuan_config_manage_platform_scope.service.WorkspaceService;
+import com.dihuan.dihuan_config_manage_platform_scope.utils.ScopeDismissUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -41,6 +42,9 @@ public class WorkspaceServiceImpl extends ServiceImpl<WorkspaceMapper, Workspace
 
     @Autowired
     private ResourceRelationService resourceRelationService;
+
+    @Autowired
+    private ScopeDismissUtils scopeDismissUtils;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -112,6 +116,7 @@ public class WorkspaceServiceImpl extends ServiceImpl<WorkspaceMapper, Workspace
             throw new DihuanException(ResultCodeEnum.WORKSPACE_NOT_FOUND);
         }
         assertCreator(existing, currentUserId());
+        scopeDismissUtils.dismissScopeClearChildrenItem(workspaceId, ScopeTypeEnum.WORKSPACE);
         deleteScopeMemberships(workspaceId);
         resourceRelationService.removeEdgesForWorkspace(workspaceId);
         removeById(workspaceId);
