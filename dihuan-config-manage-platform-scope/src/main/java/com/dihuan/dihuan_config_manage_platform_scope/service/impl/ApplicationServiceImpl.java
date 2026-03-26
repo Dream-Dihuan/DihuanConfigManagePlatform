@@ -19,6 +19,7 @@ import com.dihuan.dihuan_config_manage_platform_scope.mapper.ProjectMapper;
 import com.dihuan.dihuan_config_manage_platform_scope.mapper.ScopeMembershipMapper;
 import com.dihuan.dihuan_config_manage_platform_scope.service.ApplicationService;
 import com.dihuan.dihuan_config_manage_platform_scope.service.ResourceRelationService;
+import com.dihuan.dihuan_config_manage_platform_scope.utils.ScopeDismissUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -47,6 +48,9 @@ public class ApplicationServiceImpl extends ServiceImpl<ApplicationMapper, Appli
 
     @Autowired
     private ResourceRelationService resourceRelationService;
+
+    @Autowired
+    private ScopeDismissUtils scopeDismissUtils;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -125,6 +129,7 @@ public class ApplicationServiceImpl extends ServiceImpl<ApplicationMapper, Appli
             throw new DihuanException(ResultCodeEnum.APPLICATION_NOT_FOUND);
         }
         assertApplicationOwner(existing, currentUserId());
+        scopeDismissUtils.dismissScopeClearChildrenItem(applicationId, ScopeTypeEnum.APPLICATION);
         deleteApplicationScopeMemberships(applicationId);
         resourceRelationService.removeEdgesForApplication(applicationId);
         removeById(applicationId);

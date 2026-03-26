@@ -19,6 +19,7 @@ import com.dihuan.dihuan_config_manage_platform_scope.mapper.ScopeMembershipMapp
 import com.dihuan.dihuan_config_manage_platform_scope.mapper.WorkspaceMapper;
 import com.dihuan.dihuan_config_manage_platform_scope.service.ProjectService;
 import com.dihuan.dihuan_config_manage_platform_scope.service.ResourceRelationService;
+import com.dihuan.dihuan_config_manage_platform_scope.utils.ScopeDismissUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -47,6 +48,9 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, ProjectInfo> 
 
     @Autowired
     private ResourceRelationService resourceRelationService;
+
+    @Autowired
+    private ScopeDismissUtils scopeDismissUtils;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -125,6 +129,7 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, ProjectInfo> 
             throw new DihuanException(ResultCodeEnum.PROJECT_NOT_FOUND);
         }
         assertProjectOwner(existing, currentUserId());
+        scopeDismissUtils.dismissScopeClearChildrenItem(projectId, ScopeTypeEnum.PROJECT);
         deleteProjectScopeMemberships(projectId);
         resourceRelationService.removeEdgesForProject(projectId);
         removeById(projectId);

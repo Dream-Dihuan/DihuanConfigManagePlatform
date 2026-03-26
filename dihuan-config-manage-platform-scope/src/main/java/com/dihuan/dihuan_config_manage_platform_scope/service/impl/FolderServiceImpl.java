@@ -20,6 +20,7 @@ import com.dihuan.dihuan_config_manage_platform_scope.mapper.ScopeMembershipMapp
 import com.dihuan.dihuan_config_manage_platform_scope.mapper.WorkspaceMapper;
 import com.dihuan.dihuan_config_manage_platform_scope.service.FolderService;
 import com.dihuan.dihuan_config_manage_platform_scope.service.ResourceRelationService;
+import com.dihuan.dihuan_config_manage_platform_scope.utils.ScopeDismissUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -48,6 +49,9 @@ public class FolderServiceImpl extends ServiceImpl<FolderMapper, FolderInfo> imp
 
     @Autowired
     private ScopeMembershipMapper scopeMembershipMapper;
+
+    @Autowired
+    private ScopeDismissUtils scopeDismissUtils;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -115,6 +119,7 @@ public class FolderServiceImpl extends ServiceImpl<FolderMapper, FolderInfo> imp
         if (!Objects.equals(existing.getCreateId(), userId)) {
             throw new DihuanException(ResultCodeEnum.FOLDER_NO_PERMISSION);
         }
+        scopeDismissUtils.dismissScopeClearChildrenItem(dto.getFolderId(), ScopeTypeEnum.FOLDER);
         resourceRelationService.removeEdgesForFolder(dto.getFolderId());
         removeById(dto.getFolderId());
     }
