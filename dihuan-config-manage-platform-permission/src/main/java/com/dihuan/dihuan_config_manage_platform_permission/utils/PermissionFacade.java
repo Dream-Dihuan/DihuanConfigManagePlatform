@@ -13,6 +13,7 @@ import com.dihuan.dihuan_config_manage_platform_permission.mapper.ResourceRelati
 import org.springframework.stereotype.Component;
 
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -86,6 +87,20 @@ public class PermissionFacade {
                 .eq(PermissionRecord::getScopeType, scopeType)
                 .eq(PermissionRecord::getPermissionType, permissionType));
         return count != null && count > 0;
+    }
+
+    public boolean hasPermission(Long userId, Long currentScopeId, ScopeTypeEnum currentScopeType,
+                                 PermissionTypeEnum theAimPermissionType,
+                                 Set<ScopeTypeEnum> theAimScopeTypeSet){
+
+        //如果theAimScopeTypeSet为空的话，默认就只看本层是否有权限
+        if(theAimScopeTypeSet == null || theAimScopeTypeSet.isEmpty()){
+            theAimScopeTypeSet = new HashSet<>();
+            theAimScopeTypeSet.add(currentScopeType);
+        }
+
+        PermissionItemInfoVo permissionItemInfoVo = trackAncestorPermission(userId, currentScopeId, currentScopeType, theAimPermissionType, theAimScopeTypeSet);
+        return permissionItemInfoVo != null;
     }
 
     /**
