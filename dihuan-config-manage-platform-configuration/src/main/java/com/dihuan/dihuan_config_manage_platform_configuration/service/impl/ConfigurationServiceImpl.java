@@ -55,6 +55,7 @@ public class ConfigurationServiceImpl implements ConfigurationService {
         }
 
         Long userId = currentUserId();
+        long version = newConfigVersion();
         ConfigurationInfo entity = ConfigurationInfo.builder()
                 .name(dto.getName().trim())
                 .code(dto.getCode().trim())
@@ -63,6 +64,7 @@ public class ConfigurationServiceImpl implements ConfigurationService {
                 .content(dto.getContent())
                 .environment(dto.getEnvironment())
                 .creatorId(userId)
+                .version(version)
                 .build();
         configurationInfoMapper.insert(entity);
         resourceTreeBindService.bindConfigurationToParent(
@@ -129,12 +131,14 @@ public class ConfigurationServiceImpl implements ConfigurationService {
             throw new DihuanException(ResultCodeEnum.CONFIGURATION_NOT_FOUND);
         }
 
+        long version = newConfigVersion();
         existing.setName(dto.getName().trim());
         existing.setCode(dto.getCode().trim());
         existing.setDescription(dto.getDescription().trim());
         existing.setType(dto.getType());
         existing.setContent(dto.getContent());
         existing.setEnvironment(dto.getEnvironment());
+        existing.setVersion(version);
         configurationInfoMapper.updateById(existing);
 
         LocalDateTime now = LocalDateTime.now();
@@ -148,6 +152,7 @@ public class ConfigurationServiceImpl implements ConfigurationService {
                 .environment(existing.getEnvironment())
                 .timestamp(now)
                 .operateUserId(currentUserId())
+                .version(version)
                 .build();
         configurationHistoryMapper.insert(history);
 
@@ -200,6 +205,7 @@ public class ConfigurationServiceImpl implements ConfigurationService {
                 .contentPreview(preview(e.getContent()))
                 .environment(e.getEnvironment())
                 .creatorId(e.getCreatorId())
+                .version(e.getVersion())
                 .build();
     }
 
@@ -214,6 +220,7 @@ public class ConfigurationServiceImpl implements ConfigurationService {
                 .contentPreview(preview(h.getContent()))
                 .environment(h.getEnvironment())
                 .timestamp(h.getTimestamp())
+                .version(h.getVersion())
                 .operateUserId(h.getOperateUserId())
                 .build();
     }
@@ -249,5 +256,10 @@ public class ConfigurationServiceImpl implements ConfigurationService {
             return (Long) loginIdObj;
         }
         return Long.parseLong(loginIdObj.toString());
+    }
+
+    /** 配置版本：毫秒级 Unix 时间戳，创建/修改时写入主表与历史表 */
+    private static long newConfigVersion() {
+        return System.currentTimeMillis();
     }
 }

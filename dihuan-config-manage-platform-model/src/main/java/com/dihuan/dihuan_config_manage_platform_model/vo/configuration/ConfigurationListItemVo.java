@@ -39,4 +39,7 @@ public class ConfigurationListItemVo {
 
     @Schema(description = "创建者用户ID")
     private Long creatorId;
+
+    @Schema(description = "版本时间戳（毫秒，Unix epoch）")
+    private Long version;
 }

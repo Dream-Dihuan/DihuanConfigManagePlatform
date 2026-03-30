@@ -57,11 +57,15 @@ public class ConfigurationHistory {
     @Schema(description = "变更后配置环境")
     private Integer environment;
 
-    @TableField("timestamp")
-    @Schema(description = "变更时间")
+    @TableField("create_time")
+    @Schema(description = "变更记录时间（对应列 create_time）")
     private LocalDateTime timestamp;
 
     @TableField("operate_user_id")
     @Schema(description = "操作用户ID")
     private Long operateUserId;
+
+    @TableField("version")
+    @Schema(description = "版本时间戳（毫秒，Unix epoch，与当次变更后主表 version 一致）")
+    private Long version;
 }
