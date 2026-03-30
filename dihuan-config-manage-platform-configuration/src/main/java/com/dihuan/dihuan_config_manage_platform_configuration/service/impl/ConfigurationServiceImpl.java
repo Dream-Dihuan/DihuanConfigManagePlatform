@@ -11,6 +11,9 @@ import com.dihuan.dihuan_config_manage_platform_configuration.mapper.Configurati
 import com.dihuan.dihuan_config_manage_platform_configuration.service.ConfigurationService;
 import com.dihuan.dihuan_config_manage_platform_configuration.service.support.ResourceTreeBindService;
 import com.dihuan.dihuan_config_manage_platform_model.dto.configuration.*;
+import com.dihuan.dihuan_config_manage_platform_model.dto.configuration.ConfigurationRequestDto.ConfigurationRequestDto;
+import com.dihuan.dihuan_config_manage_platform_model.dto.configuration.ConfigurationRequestDto.ConfigurationRequestQueryItem;
+import com.dihuan.dihuan_config_manage_platform_model.enums.configuration.ConfigurationRequestMethodEnum;
 import com.dihuan.dihuan_config_manage_platform_model.entity.configuration.ConfigurationHistory;
 import com.dihuan.dihuan_config_manage_platform_model.entity.configuration.ConfigurationInfo;
 import com.dihuan.dihuan_config_manage_platform_model.enums.configuration.ConfigurationEnvironmentEnum;
@@ -25,13 +28,21 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Service
 public class ConfigurationServiceImpl implements ConfigurationService {
 
     private static final int CONTENT_PREVIEW_MAX = 200;
+
+    /** 长轮询两次读库间隔（毫秒），请求之间相互独立，仅占当前 HTTP 线程 */
+    private static final long LONG_POLL_INTERVAL_MS = 400L;
+
+    /** scheduleTime 上限（毫秒），避免单请求长时间占用线程 */
+    private static final long MAX_SCHEDULE_TIME_MS = 120_000L;
 
     @Autowired
     private ConfigurationInfoMapper configurationInfoMapper;
@@ -55,6 +66,7 @@ public class ConfigurationServiceImpl implements ConfigurationService {
         }
 
         Long userId = currentUserId();
+        long version = newConfigVersion();
         ConfigurationInfo entity = ConfigurationInfo.builder()
                 .name(dto.getName().trim())
                 .code(dto.getCode().trim())
@@ -63,6 +75,7 @@ public class ConfigurationServiceImpl implements ConfigurationService {
                 .content(dto.getContent())
                 .environment(dto.getEnvironment())
                 .creatorId(userId)
+                .version(version)
                 .build();
         configurationInfoMapper.insert(entity);
         resourceTreeBindService.bindConfigurationToParent(
@@ -129,12 +142,14 @@ public class ConfigurationServiceImpl implements ConfigurationService {
             throw new DihuanException(ResultCodeEnum.CONFIGURATION_NOT_FOUND);
         }
 
+        long version = newConfigVersion();
         existing.setName(dto.getName().trim());
         existing.setCode(dto.getCode().trim());
         existing.setDescription(dto.getDescription().trim());
         existing.setType(dto.getType());
         existing.setContent(dto.getContent());
         existing.setEnvironment(dto.getEnvironment());
+        existing.setVersion(version);
         configurationInfoMapper.updateById(existing);
 
         LocalDateTime now = LocalDateTime.now();
@@ -148,6 +163,7 @@ public class ConfigurationServiceImpl implements ConfigurationService {
                 .environment(existing.getEnvironment())
                 .timestamp(now)
                 .operateUserId(currentUserId())
+                .version(version)
                 .build();
         configurationHistoryMapper.insert(history);
 
@@ -184,6 +200,73 @@ public class ConfigurationServiceImpl implements ConfigurationService {
                 .build();
     }
 
+    @Override
+    public List<ConfigurationDetailVo> queryUpdatedConfigurations(ConfigurationRequestDto dto) {
+        StpUtil.checkLogin();
+        if (dto == null || dto.getConfigurationRequestQueryItemList() == null
+                || dto.getConfigurationRequestQueryItemList().isEmpty()) {
+            throw new DihuanException(ResultCodeEnum.DATA_EMPTY, "配置请求项 configurationRequestQueryItemList 不能为空");
+        }
+        if (dto.getConfigurationRequestMethodEnum() == null) {
+            throw new DihuanException(ResultCodeEnum.DATA_EMPTY, "配置请求方式 configurationRequestMethodEnum 不能为空");
+        }
+
+        List<ConfigurationRequestQueryItem> items = dto.getConfigurationRequestQueryItemList();
+        List<ConfigurationDetailVo> mismatches = collectVersionMismatches(items);
+        if (!mismatches.isEmpty()) {
+            return mismatches;
+        }
+
+        if (dto.getConfigurationRequestMethodEnum() != ConfigurationRequestMethodEnum.SCHEDULED) {
+            return List.of();
+        }
+
+        long scheduleMs = dto.getScheduleTime() == null ? 0L : dto.getScheduleTime();
+        if (scheduleMs <= 0) {
+            return List.of();
+        }
+        scheduleMs = Math.min(scheduleMs, MAX_SCHEDULE_TIME_MS);
+        long deadline = System.currentTimeMillis() + scheduleMs;
+
+        while (true) {
+            List<ConfigurationDetailVo> changed = collectVersionMismatches(items);
+            if (!changed.isEmpty()) {
+                return changed;
+            }
+            long remaining = deadline - System.currentTimeMillis();
+            if (remaining <= 0) {
+                return List.of();
+            }
+            long sleep = Math.min(LONG_POLL_INTERVAL_MS, remaining);
+            try {
+                Thread.sleep(sleep);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return List.of();
+            }
+        }
+    }
+
+    /**
+     * 返回客户端版本与库中 version 不一致的配置详情；无顺序保证。
+     */
+    private List<ConfigurationDetailVo> collectVersionMismatches(List<ConfigurationRequestQueryItem> items) {
+        List<ConfigurationDetailVo> out = new ArrayList<>();
+        for (ConfigurationRequestQueryItem item : items) {
+            if (item.getConfigId() == null) {
+                throw new DihuanException(ResultCodeEnum.DATA_EMPTY, "配置请求项中 configId 不能为空");
+            }
+            ConfigurationInfo entity = configurationInfoMapper.selectById(item.getConfigId());
+            if (entity == null) {
+                throw new DihuanException(ResultCodeEnum.CONFIGURATION_NOT_FOUND);
+            }
+            if (!Objects.equals(entity.getVersion(), item.getConfigVersion())) {
+                out.add(toDetailVo(entity));
+            }
+        }
+        return out;
+    }
+
     private ConfigurationDetailVo toDetailVo(ConfigurationInfo e) {
         ConfigurationDetailVo vo = new ConfigurationDetailVo();
         BeanUtils.copyProperties(e, vo);
@@ -200,6 +283,7 @@ public class ConfigurationServiceImpl implements ConfigurationService {
                 .contentPreview(preview(e.getContent()))
                 .environment(e.getEnvironment())
                 .creatorId(e.getCreatorId())
+                .version(e.getVersion())
                 .build();
     }
 
@@ -214,6 +298,7 @@ public class ConfigurationServiceImpl implements ConfigurationService {
                 .contentPreview(preview(h.getContent()))
                 .environment(h.getEnvironment())
                 .timestamp(h.getTimestamp())
+                .version(h.getVersion())
                 .operateUserId(h.getOperateUserId())
                 .build();
     }
@@ -249,5 +334,10 @@ public class ConfigurationServiceImpl implements ConfigurationService {
             return (Long) loginIdObj;
         }
         return Long.parseLong(loginIdObj.toString());
+    }
+
+    /** 配置版本：毫秒级 Unix 时间戳，创建/修改时写入主表与历史表 */
+    private static long newConfigVersion() {
+        return System.currentTimeMillis();
     }
 }

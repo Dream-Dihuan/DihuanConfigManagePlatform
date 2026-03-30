@@ -54,4 +54,8 @@ public class ConfigurationInfo {
     @TableField("creator_id")
     @Schema(description = "配置创建者ID")
     private Long creatorId;
+
+    @TableField("version")
+    @Schema(description = "版本时间戳（毫秒，Unix epoch，创建/修改时更新）")
+    private Long version;
 }

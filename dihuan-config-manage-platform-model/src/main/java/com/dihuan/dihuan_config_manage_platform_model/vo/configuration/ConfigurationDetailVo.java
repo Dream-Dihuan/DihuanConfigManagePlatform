@@ -36,4 +36,7 @@ public class ConfigurationDetailVo {
 
     @Schema(description = "创建者用户ID")
     private Long creatorId;
+
+    @Schema(description = "版本时间戳（毫秒，Unix epoch，创建/修改时更新，客户端可据此判断配置是否变更）")
+    private Long version;
 }

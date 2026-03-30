@@ -122,6 +122,7 @@ CREATE TABLE IF NOT EXISTS `configuration_info` (
 	`content` TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '配置内容',
 	`environment` INT NOT NULL DEFAULT 0 COMMENT '配置环境（0-默认/1-开发环境/2-测试环境/3-生产环境）',
 	`creator_id` BIGINT NOT NULL COMMENT '配置创建者ID',
+	`version` BIGINT NOT NULL COMMENT '版本时间戳（毫秒，Unix epoch，创建/修改时写入，供客户端判断配置是否更新）',
 	`create_time` datetime NOT NULL COMMENT '创建时间',
 	`update_time` datetime NOT NULL COMMENT '更新时间',
 	`is_delete` tinyint(1) unsigned NOT NULL DEFAULT '0' COMMENT '是否删除（0-正常/1-已删除）',
@@ -156,6 +157,7 @@ CREATE TABLE IF NOT EXISTS `configuration_history` (
 	`content` TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '变更后配置内容',
 	`environment` INT NOT NULL DEFAULT 0 COMMENT '变更后配置环境（0-默认/1-开发环境/2-测试环境/3-生产环境）',
 	`operate_user_id` BIGINT NOT NULL COMMENT '操作用户ID',
+	`version` BIGINT NOT NULL COMMENT '版本时间戳（毫秒，Unix epoch，与当次变更写入主表 version 一致）',
 	`create_time` datetime NOT NULL COMMENT '历史记录创建时间',
 	PRIMARY KEY (`id`),
 	UNIQUE KEY `uk_id` (`id`) USING BTREE COMMENT 'id唯一索引'

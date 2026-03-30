@@ -45,6 +45,9 @@ public class ConfigurationHistoryVo {
     @Schema(description = "变更时间")
     private LocalDateTime timestamp;
 
+    @Schema(description = "版本时间戳（毫秒，Unix epoch，与当次变更后主表 version 一致）")
+    private Long version;
+
     @Schema(description = "操作用户ID")
     private Long operateUserId;
 }
