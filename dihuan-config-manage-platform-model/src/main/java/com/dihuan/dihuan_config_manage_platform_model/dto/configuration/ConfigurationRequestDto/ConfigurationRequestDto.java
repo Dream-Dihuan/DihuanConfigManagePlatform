@@ -20,17 +20,6 @@ public class ConfigurationRequestDto {
     @Schema(description = "配置请求方式",requiredMode = Schema.RequiredMode.REQUIRED)
     private ConfigurationRequestMethodEnum configurationRequestMethodEnum;
 
-    @Schema(description = "周期轮询时间")
+    @Schema(description = "长轮询最长等待时间（毫秒），仅当 configurationRequestMethodEnum=SCHEDULED 且首轮全部版本一致时生效；超过上限将被截断")
     private Long scheduleTime;
-}
-
-@Data
-@Schema(description = "配置请求项")
-class ConfigurationRequestQueryItem{
-
-    @Schema(description = "配置ID")
-    private Long configId;
-
-    @Schema(description = "配置版本时间戳")
-    private Long configVersion;
 }

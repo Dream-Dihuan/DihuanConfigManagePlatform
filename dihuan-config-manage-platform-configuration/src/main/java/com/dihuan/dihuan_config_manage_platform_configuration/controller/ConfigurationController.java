@@ -3,6 +3,7 @@ package com.dihuan.dihuan_config_manage_platform_configuration.controller;
 import com.dihuan.dihuan_config_manage_platform_common.result.Result;
 import com.dihuan.dihuan_config_manage_platform_configuration.service.ConfigurationService;
 import com.dihuan.dihuan_config_manage_platform_model.dto.configuration.*;
+import com.dihuan.dihuan_config_manage_platform_model.dto.configuration.ConfigurationRequestDto.ConfigurationRequestDto;
 import com.dihuan.dihuan_config_manage_platform_model.vo.common.PageResult;
 import com.dihuan.dihuan_config_manage_platform_model.vo.configuration.ConfigurationDetailVo;
 import com.dihuan.dihuan_config_manage_platform_model.vo.configuration.ConfigurationHistoryVo;
@@ -16,6 +17,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 /**
  * 配置管理与展示。本阶段不提供删除配置接口：历史表外键为 NO ACTION，删除主表前须另行设计级联或先删历史。
@@ -65,5 +68,15 @@ public class ConfigurationController {
     public Result<PageResult<ConfigurationHistoryVo>> historyPage(@RequestBody ConfigurationHistoryPageQueryDto dto) {
         logger.info("【配置历史分页】{}", dto);
         return Result.success(configurationService.pageHistory(dto));
+    }
+
+    @PostMapping("/query-updated")
+    @Operation(summary = "查询变更配置（支持长轮询）",
+            description = "首轮比对客户端 configVersion 与库中 version；有不一致则立即返回对应配置详情。"
+                    + "若全部一致且 method=SCHEDULED，则在 scheduleTime（毫秒，有上限）内阻塞并在间隔内轮询，任一配置变更则立即返回；超时返回空列表。"
+                    + "method=NORMAL 时仅首轮比对，不阻塞。各请求独立占用线程，互不干扰。")
+    public Result<List<ConfigurationDetailVo>> queryUpdatedConfigurations(@RequestBody ConfigurationRequestDto dto) {
+        logger.info("【查询变更配置】{}", dto);
+        return Result.success(configurationService.queryUpdatedConfigurations(dto));
     }
 }
