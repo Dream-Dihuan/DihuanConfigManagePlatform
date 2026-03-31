@@ -24,6 +24,7 @@ import com.dihuan.dihuan_config_manage_platform_model.vo.configuration.Configura
 import com.dihuan.dihuan_config_manage_platform_model.vo.configuration.ConfigurationListItemVo;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,6 +32,14 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 @Service
@@ -38,7 +47,7 @@ public class ConfigurationServiceImpl implements ConfigurationService {
 
     private static final int CONTENT_PREVIEW_MAX = 200;
 
-    /** 长轮询两次读库间隔（毫秒），请求之间相互独立，仅占当前 HTTP 线程 */
+    /** 长轮询两次读库之间的调度间隔（毫秒） */
     private static final long LONG_POLL_INTERVAL_MS = 400L;
 
     /** scheduleTime 上限（毫秒），避免单请求长时间占用线程 */
@@ -52,6 +61,10 @@ public class ConfigurationServiceImpl implements ConfigurationService {
 
     @Autowired
     private ResourceTreeBindService resourceTreeBindService;
+
+    @Autowired
+    @Qualifier("configurationLongPollScheduler")
+    private ScheduledExecutorService configurationLongPollScheduler;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -227,23 +240,114 @@ public class ConfigurationServiceImpl implements ConfigurationService {
         }
         scheduleMs = Math.min(scheduleMs, MAX_SCHEDULE_TIME_MS);
         long deadline = System.currentTimeMillis() + scheduleMs;
+        return awaitScheduledVersionPoll(items, deadline, scheduleMs);
+    }
 
-        while (true) {
-            List<ConfigurationDetailVo> changed = collectVersionMismatches(items);
-            if (!changed.isEmpty()) {
-                return changed;
+    /**
+     * 用调度器链式触发读库（无 while）：与超时任务共用同一把锁，避免「超时返回空」与「刚读到变更」竞态。
+     */
+    private List<ConfigurationDetailVo> awaitScheduledVersionPoll(
+            List<ConfigurationRequestQueryItem> items, long deadline, long scheduleMs) {
+        CompletableFuture<List<ConfigurationDetailVo>> out = new CompletableFuture<>();
+        Object gate = new Object();
+        AtomicBoolean finished = new AtomicBoolean(false);
+        AtomicReference<ScheduledFuture<?>> pollRef = new AtomicReference<>();
+        AtomicReference<ScheduledFuture<?>> timeoutRef = new AtomicReference<>();
+
+        Runnable cancelScheduled = () -> {
+            ScheduledFuture<?> p = pollRef.getAndSet(null);
+            if (p != null) {
+                p.cancel(false);
             }
-            long remaining = deadline - System.currentTimeMillis();
-            if (remaining <= 0) {
-                return List.of();
+            ScheduledFuture<?> t = timeoutRef.getAndSet(null);
+            if (t != null) {
+                t.cancel(false);
             }
-            long sleep = Math.min(LONG_POLL_INTERVAL_MS, remaining);
-            try {
-                Thread.sleep(sleep);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                return List.of();
+        };
+
+        Consumer<List<ConfigurationDetailVo>> completeOnce = value -> {
+            if (finished.compareAndSet(false, true)) {
+                cancelScheduled.run();
+                out.complete(value);
             }
+        };
+
+        Runnable[] pollTick = new Runnable[1];
+        pollTick[0] = () -> {
+            synchronized (gate) {
+                if (finished.get()) {
+                    return;
+                }
+                List<ConfigurationDetailVo> changed;
+                try {
+                    changed = collectVersionMismatches(items);
+                } catch (RuntimeException ex) {
+                    if (finished.compareAndSet(false, true)) {
+                        cancelScheduled.run();
+                        out.completeExceptionally(ex);
+                    }
+                    return;
+                }
+                if (!changed.isEmpty()) {
+                    completeOnce.accept(changed);
+                    return;
+                }
+                long now = System.currentTimeMillis();
+                if (now >= deadline) {
+                    completeOnce.accept(List.of());
+                    return;
+                }
+                long delay = Math.min(LONG_POLL_INTERVAL_MS, deadline - now);
+                if (delay <= 0) {
+                    completeOnce.accept(List.of());
+                    return;
+                }
+                ScheduledFuture<?> next = configurationLongPollScheduler.schedule(
+                        pollTick[0], delay, TimeUnit.MILLISECONDS);
+                ScheduledFuture<?> prev = pollRef.getAndSet(next);
+                if (prev != null) {
+                    prev.cancel(false);
+                }
+            }
+        };
+
+        ScheduledFuture<?> timeoutFut = configurationLongPollScheduler.schedule(
+                () -> {
+                    synchronized (gate) {
+                        if (!finished.get()) {
+                            completeOnce.accept(List.of());
+                        }
+                    }
+                },
+                scheduleMs,
+                TimeUnit.MILLISECONDS);
+        timeoutRef.set(timeoutFut);
+
+        ScheduledFuture<?> firstPoll = configurationLongPollScheduler.schedule(pollTick[0], 0, TimeUnit.MILLISECONDS);
+        pollRef.set(firstPoll);
+
+        try {
+            return out.get();
+        } catch (InterruptedException e) {
+            synchronized (gate) {
+                if (finished.compareAndSet(false, true)) {
+                    cancelScheduled.run();
+                    out.complete(List.of());
+                } else {
+                    cancelScheduled.run();
+                }
+            }
+            Thread.currentThread().interrupt();
+            return List.of();
+        } catch (ExecutionException e) {
+            Throwable c = e.getCause();
+            if (c instanceof RuntimeException re) {
+                throw re;
+            }
+            if (c instanceof Error err) {
+                throw err;
+            }
+            throw new IllegalStateException(c);
         }
     }
 
